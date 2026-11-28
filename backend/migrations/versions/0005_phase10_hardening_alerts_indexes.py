@@ -1,6 +1,6 @@
 """Add Phase 10 persistent stock alert states and hot multi-tenant composite indexes.
 
-Revision ID: 0005_phase10_hardening_alerts_indexes
+Revision ID: 0005_phase10_hardening
 Revises: 0004_phase9_credits_usage_quota
 Create Date: 2026-11-28 00:15:00.000000
 """
@@ -10,7 +10,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0005_phase10_hardening_alerts_indexes"
+revision: str = "0005_phase10_hardening"
 down_revision: Union[str, Sequence[str], None] = "0004_phase9_credits_usage_quota"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
