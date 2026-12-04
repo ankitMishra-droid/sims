@@ -538,3 +538,54 @@ def test_postgresql_alembic_version_widening_logic():
     fake_state["length"] = 128
     widen_fn(_FakeConn())
     assert executed_sql == []
+
+
+def test_backfill_populates_required_business_defaults_without_server_defaults(tmp_path):
+    """Ensure backfill succeeds even if businesses was created via metadata.create_all() without DB defaults."""
+    from app.database import base
+
+    db_file = tmp_path / "orm_created_no_defaults.db"
+    url = f"sqlite:///{db_file.as_posix()}"
+    orm_engine = create_engine(url, connect_args={"check_same_thread": False})
+    try:
+        # Simulate pre-Alembic database created via SQLAlchemy ORM metadata.create_all()
+        # where Business.default_language/currency/low_stock_threshold_default have no server_default.
+        base.metadata.create_all(bind=orm_engine)
+        with orm_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO users (id, name, email, password_hash, role, preferred_language, token_version, is_active) "
+                    "VALUES (1, 'ORM Owner', 'ormowner@sims.in', :pw, 'admin', 'en', 1, 1)"
+                ),
+                {"pw": hash_password("Secret123!")},
+            )
+
+        ensure_schema_and_backfill(orm_engine)
+
+        with orm_engine.connect() as conn:
+            biz = conn.execute(
+                text(
+                    "SELECT name, business_type, owner_user_id, default_language, currency, "
+                    "low_stock_threshold_default, allow_negative_stock, onboarding_completed, is_active "
+                    "FROM businesses"
+                )
+            ).fetchone()
+            assert biz is not None
+            assert biz[0] == "StockSangati Primary Workspace"
+            assert biz[1] == "retailer"
+            assert biz[2] == 1
+            assert biz[3] == "en"
+            assert biz[4] == "INR"
+            assert biz[5] == 10
+            assert bool(biz[6]) is False
+            assert bool(biz[7]) is False
+            assert bool(biz[8]) is True
+
+            member = conn.execute(
+                text("SELECT user_id, role, is_active FROM business_members WHERE user_id = 1")
+            ).fetchone()
+            assert member is not None
+            assert member[1] == "admin"
+            assert bool(member[2]) is True
+    finally:
+        orm_engine.dispose()

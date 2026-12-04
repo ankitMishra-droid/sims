@@ -49,12 +49,12 @@ def _drop_legacy_global_product_sku_unique(conn, insp) -> None:
             if row[1] == "ix_products_sku" and row[2] == 1 and row[3] == "c":
                 conn.execute(text("DROP INDEX IF EXISTS ix_products_sku"))
     else:
-        for idx in insp.get_indexes("products"):
-            if idx.get("name") == "ix_products_sku" and idx.get("unique"):
-                conn.execute(text("DROP INDEX IF EXISTS ix_products_sku"))
         for uc in insp.get_unique_constraints("products"):
             if uc.get("column_names") == ["sku"] and uc.get("name"):
                 conn.execute(text(f'ALTER TABLE products DROP CONSTRAINT IF EXISTS "{uc["name"]}"'))
+        for idx in insp.get_indexes("products"):
+            if idx.get("name") == "ix_products_sku" and idx.get("unique"):
+                conn.execute(text("DROP INDEX IF EXISTS ix_products_sku"))
 
     conn.execute(text("CREATE INDEX IF NOT EXISTS ix_products_sku ON products (sku)"))
 
@@ -97,13 +97,22 @@ def backfill_legacy_defaults(target_engine: Engine = engine) -> None:
                 owner_id = next((r[0] for r in user_rows if r[1] == "admin"), user_rows[0][0])
                 conn.execute(
                     text(
-                        "INSERT INTO businesses (name, business_type, owner_user_id, allow_negative_stock, onboarding_completed, is_active) "
-                        "VALUES (:name, :btype, :owner_id, :allow_neg, :onboarded, :active)"
+                        "INSERT INTO businesses ("
+                        "name, business_type, owner_user_id, default_language, currency, "
+                        "low_stock_threshold_default, allow_negative_stock, onboarding_completed, "
+                        "is_active, created_at, updated_at"
+                        ") VALUES ("
+                        ":name, :btype, :owner_id, :default_language, :currency, "
+                        ":threshold, :allow_neg, :onboarded, :active, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP"
+                        ")"
                     ),
                     {
                         "name": "StockSangati Primary Workspace",
                         "btype": "retailer",
                         "owner_id": owner_id,
+                        "default_language": "en",
+                        "currency": "INR",
+                        "threshold": 10,
                         "allow_neg": False,
                         "onboarded": False,
                         "active": True,
@@ -113,8 +122,8 @@ def backfill_legacy_defaults(target_engine: Engine = engine) -> None:
                 for uid, role in user_rows:
                     conn.execute(
                         text(
-                            "INSERT INTO business_members (business_id, user_id, role, is_active) "
-                            "VALUES (:bid, :uid, :role, :active)"
+                            "INSERT INTO business_members (business_id, user_id, role, is_active, created_at) "
+                            "VALUES (:bid, :uid, :role, :active, CURRENT_TIMESTAMP)"
                         ),
                         {"bid": default_biz_id, "uid": uid, "role": role or "staff", "active": True},
                     )
@@ -152,10 +161,10 @@ def backfill_legacy_defaults(target_engine: Engine = engine) -> None:
 
         conn.execute(
             text(
-                "UPDATE purchase_orders SET total_amount = ROUND(COALESCE(("
+                "UPDATE purchase_orders SET total_amount = ROUND(CAST(COALESCE(("
                 "SELECT SUM(ordered_quantity * unit_cost) FROM purchase_order_items "
                 "WHERE purchase_order_items.purchase_order_id = purchase_orders.id"
-                "), 0), 2) WHERE total_amount IS NULL OR total_amount = 0"
+                "), 0) AS NUMERIC), 2) WHERE total_amount IS NULL OR total_amount = 0"
             )
         )
 
