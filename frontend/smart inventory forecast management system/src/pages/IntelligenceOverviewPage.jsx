@@ -19,11 +19,36 @@ import KpiCard from '../components/common/KpiCard'
 import { LoadingState, ErrorState, EmptyState } from '../components/common/StateBlocks'
 
 const SUFFICIENCY_LABELS = {
-  SEASONAL: { label: 'Seasonal (>=56d)', bg: '#dcfce7', color: '#15803d' },
-  ESTABLISHED: { label: 'Established (>=30d)', bg: '#dbeafe', color: '#1d4ed8' },
-  INTERMITTENT: { label: 'Intermittent (Sparse)', bg: '#fef3c7', color: '#b45309' },
-  LIMITED: { label: 'Limited (7-29d)', bg: '#f3e8ff', color: '#7e22ce' },
-  NEW: { label: 'Cold Start (<7d)', bg: '#f1f5f9', color: '#475569' },
+  SEASONAL: {
+    label: 'Seasonal (>=56d)',
+    bg: 'var(--status-success-bg)',
+    color: 'var(--status-success-text)',
+    border: 'var(--status-success-border)',
+  },
+  ESTABLISHED: {
+    label: 'Established (>=30d)',
+    bg: 'var(--status-info-bg)',
+    color: 'var(--status-info-text)',
+    border: 'var(--status-info-border)',
+  },
+  INTERMITTENT: {
+    label: 'Intermittent (Sparse)',
+    bg: 'var(--status-warning-bg)',
+    color: 'var(--status-warning-text)',
+    border: 'var(--status-warning-border)',
+  },
+  LIMITED: {
+    label: 'Limited (7-29d)',
+    bg: 'var(--erp-brand-subtle)',
+    color: 'var(--erp-brand)',
+    border: 'var(--erp-border)',
+  },
+  NEW: {
+    label: 'Cold Start (<7d)',
+    bg: 'var(--status-neutral-bg)',
+    color: 'var(--status-neutral-text)',
+    border: 'var(--status-neutral-border)',
+  },
 }
 
 export default function IntelligenceOverviewPage() {
@@ -171,6 +196,7 @@ export default function IntelligenceOverviewPage() {
                     borderRadius: 'var(--radius-md)',
                     background: cfg.bg,
                     color: cfg.color,
+                    border: `1px solid ${cfg.border}`,
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     display: 'flex',
@@ -228,8 +254,25 @@ export default function IntelligenceOverviewPage() {
                             <span
                               className="badge"
                               style={{
-                                background: rec.urgency === 'CRITICAL' ? '#fee2e2' : rec.urgency === 'HIGH' ? '#fef3c7' : '#e0f2fe',
-                                color: rec.urgency === 'CRITICAL' ? '#b91c1c' : rec.urgency === 'HIGH' ? '#b45309' : '#0369a1',
+                                background:
+                                  rec.urgency === 'CRITICAL'
+                                    ? 'var(--status-danger-bg)'
+                                    : rec.urgency === 'HIGH'
+                                    ? 'var(--status-warning-bg)'
+                                    : 'var(--status-info-bg)',
+                                color:
+                                  rec.urgency === 'CRITICAL'
+                                    ? 'var(--status-danger-text)'
+                                    : rec.urgency === 'HIGH'
+                                    ? 'var(--status-warning-text)'
+                                    : 'var(--status-info-text)',
+                                border: `1px solid ${
+                                  rec.urgency === 'CRITICAL'
+                                    ? 'var(--status-danger-border)'
+                                    : rec.urgency === 'HIGH'
+                                    ? 'var(--status-warning-border)'
+                                    : 'var(--status-info-border)'
+                                }`,
                                 fontWeight: 700,
                               }}
                             >
@@ -277,7 +320,7 @@ export default function IntelligenceOverviewPage() {
           </div>
 
           {/* Supplier Lead-Time Intelligence & Overstock Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem' }}>
+          <div className="responsive-auto-grid-lg">
             <section className="section-card">
               <div className="section-card-header">
                 <h2 className="section-card-title">{t('intelligence.supplierLeadTimes')}</h2>

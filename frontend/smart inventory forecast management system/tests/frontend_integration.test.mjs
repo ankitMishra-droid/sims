@@ -1187,8 +1187,219 @@ test('Regression: API_BASE_URL normalizes localhost to 127.0.0.1 and defaults pu
   )
   assert.ok(
     vercelConfig.rewrites.some(
-      (r) => r.source === '/api/:path*' && r.destination === 'https://sims-cok9.onrender.com/api/:path*'
+      (r) => r.source === '/api/(.*)' && r.destination === 'https://sims-cok9.onrender.com/api/$1'
     ),
-    'vercel.json must proxy /api/:path* to Render backend before SPA fallback'
+    'vercel.json must proxy /api/(.*) to Render backend before SPA fallback'
   )
+})
+
+test('Responsive UI: CSS breakpoints, drawer parity, mobile AI panel, and responsive table wrappers exist', () => {
+  const srcRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src')
+  const indexCss = fs.readFileSync(path.join(srcRoot, 'index.css'), 'utf8')
+  const sidebarJsx = fs.readFileSync(path.join(srcRoot, 'components', 'layout', 'Sidebar.jsx'), 'utf8')
+
+  // Tablet/mobile drawer threshold must stay synchronized across CSS and Sidebar scroll lock
+  assert.ok(indexCss.includes('@media (max-width: 1024px)'), 'Expected 1024px tablet/mobile drawer breakpoint')
+  assert.ok(sidebarJsx.includes('(max-width: 1024px)'), 'Sidebar scroll lock must match 1024px drawer breakpoint')
+
+  // Key mobile responsive safeguards in index.css
+  assert.ok(indexCss.includes('minmax(min(100%, 220px), 1fr)'), 'KPI grid must shrink cleanly below 220px')
+  assert.ok(indexCss.includes('minmax(min(100%, 300px), 1fr)'), 'AI admin grid must shrink cleanly below 300px')
+  assert.ok(indexCss.includes('position: static;') && indexCss.includes('.erp-table td.actions-col'), 'Sticky table actions column must unstick on small mobile')
+  assert.ok(indexCss.includes('.ai-panel.expanded') && indexCss.includes('100dvh'), 'Floating AI panel must adapt to dynamic viewport height on mobile')
+  assert.ok(indexCss.includes('.onb-product-row') && indexCss.includes('.onb-supplier-row'), 'Onboarding multi-column rows must have responsive grid classes')
+
+  // Ensure every page <table className="erp-table"> is wrapped inside .table-responsive
+  const walkFiles = (dir) => {
+    const out = []
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name)
+      if (ent.isDirectory()) out.push(...walkFiles(full))
+      else if (/\.jsx$/.test(ent.name)) out.push(full)
+    }
+    return out
+  }
+  for (const file of walkFiles(path.join(srcRoot, 'pages'))) {
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
+    lines.forEach((line, idx) => {
+      if (line.includes('<table')) {
+        const ctx = lines.slice(Math.max(0, idx - 4), idx + 1).join('\n')
+        assert.ok(
+          ctx.includes('table-responsive'),
+          `Expected .table-responsive wrapper around <table> in ${path.relative(srcRoot, file)}:${idx + 1}`
+        )
+      }
+    })
+  }
+})
+
+test('Notifications render at top-right and chatbot locks background scroll with full-screen option', () => {
+  const srcRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src')
+  const indexCss = fs.readFileSync(path.join(srcRoot, 'index.css'), 'utf8')
+  const aiJsx = fs.readFileSync(path.join(srcRoot, 'components', 'ai', 'FloatingAiAssistant.jsx'), 'utf8')
+
+  // Toast notifications positioned at top-right above modals & full-screen chatbot
+  const toastMatch = indexCss.match(/\.toast-container\s*\{[\s\S]*?\}/)
+  assert.ok(toastMatch, 'Expected .toast-container CSS block')
+  assert.ok(toastMatch[0].includes('top:'), 'Notifications must anchor at top edge')
+  assert.ok(toastMatch[0].includes('right:'), 'Notifications must anchor at right edge')
+  assert.equal(toastMatch[0].includes('bottom:'), false, 'Notifications must not anchor at bottom edge')
+  assert.ok(toastMatch[0].includes('z-index: 1200'), 'Notifications must stack above full-screen overlays')
+
+  // Chatbot backdrop + background scroll lock + true full-screen CSS + EN/HI labels
+  assert.ok(
+    aiJsx.includes('acquireBodyScrollLock'),
+    'Chatbot must lock background scroll via shared ref-counted lock when open'
+  )
+  assert.ok(aiJsx.includes('ai-backdrop'), 'Chatbot must render overlay backdrop to block background interaction/scroll')
+  assert.ok(indexCss.includes('overscroll-behavior: contain'), 'Chatbot scroll containers must contain scroll chaining')
+  const expandedMatch = indexCss.match(/\.ai-panel\.expanded\s*\{[\s\S]*?\}/)
+  assert.ok(expandedMatch, 'Expected .ai-panel.expanded CSS block')
+  assert.ok(expandedMatch[0].includes('width: 100vw') && expandedMatch[0].includes('100dvh'), 'Chatbot expand toggle must open true full-screen')
+
+  for (const key of ['ai.fullscreen', 'ai.exitFullscreen']) {
+    const enVal = translate('en', key)
+    const hiVal = translate('hi', key)
+    assert.ok(enVal && enVal !== key, `Missing EN key ${key}`)
+    assert.ok(hiVal && hiVal !== key, `Missing HI key ${key}`)
+  }
+})
+
+test('Regression: sticky sidebar scrolling, ref-counted scroll lock, CSV sanitization, and report CSS classes', async () => {
+  const srcRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src')
+  const indexCss = fs.readFileSync(path.join(srcRoot, 'index.css'), 'utf8')
+
+  // Sticky sidebar shell requires overflow-x: clip (not overflow-x: hidden) on body/#root
+  const bodyCss = indexCss.match(/body\s*\{[\s\S]*?\}/)?.[0] || ''
+  const rootCss = indexCss.match(/#root\s*\{[\s\S]*?\}/)?.[0] || ''
+  assert.ok(bodyCss.includes('overflow-x: clip') && !bodyCss.includes('overflow-x: hidden'))
+  assert.ok(rootCss.includes('overflow-x: clip') && !rootCss.includes('overflow-x: hidden'))
+
+  const sidebarCss = indexCss.match(/\.app-sidebar\s*\{[\s\S]*?\}/)?.[0] || ''
+  const sidebarNavCss = indexCss.match(/\.sidebar-nav\s*\{[\s\S]*?\}/)?.[0] || ''
+  const sidebarBrandCss = indexCss.match(/\.sidebar-brand\s*\{[\s\S]*?\}/)?.[0] || ''
+  const sidebarFooterCss = indexCss.match(/\.sidebar-footer\s*\{[\s\S]*?\}/)?.[0] || ''
+  assert.ok(sidebarCss.includes('position: sticky') && sidebarCss.includes('overflow: hidden'))
+  assert.ok(sidebarNavCss.includes('min-height: 0') && sidebarNavCss.includes('overflow-y: auto'))
+  assert.ok(sidebarBrandCss.includes('flex-shrink: 0') && sidebarFooterCss.includes('flex-shrink: 0'))
+  assert.ok(indexCss.includes('.erp-grid-4') && indexCss.includes('.badge-neutral') && indexCss.includes('.page-container'))
+
+  // SalesReportsPage must aggregate authoritative backend `revenue` field
+  const salesReportJsx = fs.readFileSync(path.join(srcRoot, 'pages', 'SalesReportsPage.jsx'), 'utf8')
+  assert.ok(salesReportJsx.includes('sale.revenue ?? sale.total_price'))
+
+  // Ref-counted body scroll lock handles overlapping overlays cleanly without getting stuck
+  installMockWindow()
+  const { acquireBodyScrollLock, resetScrollLocksForTest } = await import('../src/utils/scrollLock.js')
+  resetScrollLocksForTest()
+  globalThis.document.body = { style: { overflow: '' } }
+  globalThis.document.documentElement.style = { overflow: '' }
+
+  const releaseA = acquireBodyScrollLock()
+  assert.equal(globalThis.document.body.style.overflow, 'hidden')
+  const releaseB = acquireBodyScrollLock({ lockRoot: true })
+  assert.equal(globalThis.document.documentElement.style.overflow, 'hidden')
+  releaseA()
+  assert.equal(globalThis.document.body.style.overflow, 'hidden', 'Must stay locked while second overlay active')
+  releaseB()
+  assert.equal(globalThis.document.body.style.overflow, '')
+  assert.equal(globalThis.document.documentElement.style.overflow, '')
+
+  // CSV formula injection sanitization
+  const { escapeCsvCell } = await import('../src/utils/csvExport.js')
+  assert.equal(escapeCsvCell('=CMD()'), `"'=CMD()"`)
+  assert.equal(escapeCsvCell('Normal "Item"'), '"Normal ""Item"""')
+})
+
+test('Regression: API client surfaces explicit 408 timeout error and latches relative proxy on public CORS fallback', async () => {
+  installMockWindow()
+  // Import while localhost so API_BASE_URL is external ('http://127.0.0.1:8000'), then emulate Vercel host
+  const { api, resetApiTransportState } = await import('../src/api.js')
+  globalThis.window.location = { protocol: 'https:', hostname: 'stocksangati.vercel.app' }
+  resetApiTransportState()
+
+  // Simulate hung network call aborted automatically by timeoutMs
+  globalThis.fetch = (_url, cfg) =>
+    new Promise((_resolve, reject) => {
+      cfg.signal.addEventListener('abort', () => {
+        const abortErr = new Error('The operation was aborted')
+        abortErr.name = 'AbortError'
+        reject(abortErr)
+      })
+    })
+
+  await assert.rejects(
+    () => api.login({ email: 'slow@sims.in', password: 'Secret123!' }, { timeoutMs: 15 }),
+    (err) => err.status === 408 && err.isTimeout === true
+  )
+
+  // Verify successful relative fallback on public Vercel host avoids repeating failed external preflights
+  resetApiTransportState()
+  const calledUrls = []
+  globalThis.fetch = async (url) => {
+    calledUrls.push(String(url))
+    if (String(url).startsWith('http')) {
+      throw new TypeError('Failed to fetch')
+    }
+    return new Response(JSON.stringify({ access_token: 'tok', user: { id: 1 } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+
+  await api.login({ email: 'a@sims.in', password: 'Secret123!' })
+  await api.getWorkspaces()
+  assert.deepEqual(calledUrls, [
+    'http://127.0.0.1:8000/api/auth/login',
+    '/api/auth/login',
+    '/api/businesses/',
+  ])
+  resetApiTransportState()
+})
+
+test('Regression: vercel.json rewrites handle trailing-slash API paths and api.js rejects HTML fallback', async () => {
+  const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'))
+  const apiRule = vercelCfg.rewrites.find((r) => r.source.startsWith('/api/'))
+  const dashRule = vercelCfg.rewrites.find((r) => r.source.startsWith('/dashboard/'))
+  const spaRule = vercelCfg.rewrites.find((r) => r.destination === '/index.html')
+
+  assert.ok(apiRule && apiRule.source === '/api/(.*)' && apiRule.destination.endsWith('/api/$1'))
+  assert.ok(dashRule && dashRule.source === '/dashboard/(.+)' && dashRule.destination.endsWith('/dashboard/$1'))
+  assert.ok(spaRule, 'Expected SPA fallback rewrite rule')
+
+  const apiRegex = new RegExp(`^${apiRule.source}$`)
+  const dashRegex = new RegExp(`^${dashRule.source}$`)
+  const spaRegex = new RegExp(`^${spaRule.source}$`)
+
+  // Collection endpoints WITH trailing slashes must match API rewrite and NOT fall into SPA index.html
+  for (const p of ['/api/businesses/', '/api/products/', '/api/sales/date-range/', '/api/auth/login']) {
+    assert.ok(apiRegex.test(p), `Expected API rewrite to match ${p}`)
+    assert.equal(spaRegex.test(p), false, `Expected SPA fallback to exclude ${p}`)
+  }
+
+  // Backend /dashboard/* endpoints match proxy, whereas /dashboard frontend route hits SPA index.html
+  assert.ok(dashRegex.test('/dashboard/summary'))
+  assert.equal(spaRegex.test('/dashboard/summary'), false)
+  assert.equal(dashRegex.test('/dashboard'), false)
+  assert.ok(spaRegex.test('/dashboard'))
+  assert.ok(spaRegex.test('/workspaces'))
+  assert.equal(spaRegex.test('/health'), false)
+
+  // HTML fallback response (e.g. 405 index.html) must be rejected cleanly instead of corrupting state
+  installMockWindow()
+  const { api, resetApiTransportState } = await import('../src/api.js')
+  globalThis.window.location = { protocol: 'https:', hostname: 'stocksangati.vercel.app' }
+  resetApiTransportState()
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith('http')) {
+      throw new TypeError('Failed to fetch')
+    }
+    return new Response('<!doctype html><html></html>', {
+      status: 405,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    })
+  }
+  await assert.rejects(() => api.createWorkspace({ name: 'Store 1', business_type: 'retailer' }))
+  resetApiTransportState()
 })

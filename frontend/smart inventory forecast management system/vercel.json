@@ -5,15 +5,19 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://sims-cok9.onrender.com/api/:path*"
+      "source": "/health",
+      "destination": "https://sims-cok9.onrender.com/health"
     },
     {
-      "source": "/dashboard/:path+",
-      "destination": "https://sims-cok9.onrender.com/dashboard/:path+"
+      "source": "/api/(.*)",
+      "destination": "https://sims-cok9.onrender.com/api/$1"
     },
     {
-      "source": "/(.*)",
+      "source": "/dashboard/(.+)",
+      "destination": "https://sims-cok9.onrender.com/dashboard/$1"
+    },
+    {
+      "source": "/((?!api/|dashboard/.+|health$).*)",
       "destination": "/index.html"
     }
   ]

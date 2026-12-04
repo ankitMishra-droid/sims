@@ -23,6 +23,7 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const user = useSelector((state) => state.auth.user)
+  const currentWorkspace = useSelector((state) => state.auth.currentWorkspace)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -95,7 +96,7 @@ export default function DashboardPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <PageHeader
         title={`${t('dashboard.welcome')}, ${user?.name || 'Operator'}`}
-        subtitle={`${t('common.workspace')} #${user?.active_business_id || 1} • ${todayDisplay} — ${t('dashboard.subtitle')}`}
+        subtitle={`${currentWorkspace?.business?.name || `${t('common.workspace')} #${user?.active_business_id || 1}`} • ${todayDisplay} — ${t('dashboard.subtitle')}`}
         actions={
           <>
             <button type="button" className="btn btn-secondary btn-sm" onClick={loadDashboard} disabled={loading}>
@@ -371,7 +372,7 @@ export default function DashboardPage() {
                   <ArrowRight size={13} />
                 </button>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
+              <div className="dashboard-stat-tiles">
                 <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'var(--erp-surface-subtle)' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)' }}>Stock In Today</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#059669' }}>

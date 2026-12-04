@@ -2,6 +2,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
@@ -22,6 +23,56 @@ def _alembic_config(url: str) -> Config:
     return cfg
 
 
+def _current_alembic_version(target_engine: Engine) -> str | None:
+    try:
+        with target_engine.connect() as conn:
+            insp = inspect(conn)
+            if not insp.has_table("alembic_version"):
+                return None
+            row = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).first()
+            return str(row[0]) if row and row[0] is not None else None
+    except Exception:
+        return None
+
+
+def _is_schema_and_backfill_current(target_engine: Engine) -> bool:
+    """Fast-path startup check: skip redundant Alembic/backfill scans once DB is already at head."""
+    try:
+        url = target_engine.url.render_as_string(hide_password=False)
+        expected_head = ScriptDirectory.from_config(_alembic_config(url)).get_current_head()
+        if not expected_head:
+            return False
+
+        with target_engine.connect() as conn:
+            insp = inspect(conn)
+            if not insp.has_table("alembic_version"):
+                return False
+            row = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).first()
+            if not row or row[0] != expected_head:
+                return False
+
+            if not insp.has_table("businesses") or not insp.has_table("products"):
+                return False
+
+            has_biz = conn.execute(text("SELECT 1 FROM businesses LIMIT 1")).first() is not None
+            if not has_biz:
+                has_user = conn.execute(text("SELECT 1 FROM users LIMIT 1")).first() is not None
+                if has_user:
+                    return False
+
+            if conn.dialect.name == "postgresql":
+                has_idx = conn.execute(
+                    text("SELECT 1 FROM pg_indexes WHERE tablename = 'products' AND indexname = 'uq_product_business_sku' LIMIT 1")
+                ).first()
+                return has_idx is not None
+
+            existing_uqs = {uc.get("name") for uc in insp.get_unique_constraints("products")}
+            existing_uqs.update(idx.get("name") for idx in insp.get_indexes("products") if idx.get("unique"))
+            return "uq_product_business_sku" in existing_uqs
+    except Exception:
+        return False
+
+
 def run_alembic_migrations(target_engine: Engine = engine) -> None:
     """Apply Alembic schema revisions against target_engine safely on SQLite and PostgreSQL."""
     from . import models  # Register SQLAlchemy metadata.
@@ -30,6 +81,10 @@ def run_alembic_migrations(target_engine: Engine = engine) -> None:
 
     url = target_engine.url.render_as_string(hide_password=False)
     cfg = _alembic_config(url)
+    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
+    if expected_head and _current_alembic_version(target_engine) == expected_head:
+        return
+
     with target_engine.connect() as conn:
         cfg.attributes["connection"] = conn
         command.upgrade(cfg, "head")
@@ -223,6 +278,9 @@ def backfill_legacy_defaults(target_engine: Engine = engine) -> None:
 
 def ensure_schema_and_backfill(target_engine: Engine = engine) -> None:
     """Run controlled Alembic schema migrations followed by idempotent legacy data backfill."""
+    if _is_schema_and_backfill_current(target_engine):
+        return
+
     if target_engine.dialect.name == "postgresql":
         lock_id = 71092026
         with target_engine.connect() as lock_conn:

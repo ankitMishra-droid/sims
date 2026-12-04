@@ -162,10 +162,10 @@ export default function ReorderPlannerPage() {
   }
 
   const urgencyBadgeStyle = (urgency) => {
-    if (urgency === 'CRITICAL') return { bg: '#fee2e2', color: '#b91c1c' }
-    if (urgency === 'HIGH') return { bg: '#fef3c7', color: '#b45309' }
-    if (urgency === 'MEDIUM') return { bg: '#e0f2fe', color: '#0369a1' }
-    return { bg: '#f1f5f9', color: '#475569' }
+    if (urgency === 'CRITICAL') return { bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' }
+    if (urgency === 'HIGH') return { bg: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' }
+    if (urgency === 'MEDIUM') return { bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' }
+    return { bg: 'var(--status-neutral-bg)', color: 'var(--status-neutral-text)' }
   }
 
   return (
@@ -423,7 +423,7 @@ export default function ReorderPlannerPage() {
                 }}
               >
                 <strong>{t('intelligence.whySuggested')}:</strong> {poModalRec.explanation_summary}
-                <div style={{ marginTop: '0.35rem', color: '#0369a1', fontWeight: 600 }}>
+                <div style={{ marginTop: '0.35rem', color: 'var(--status-info-text)', fontWeight: 600 }}>
                   {t('intelligence.confirmPoSubtitle')}
                 </div>
               </div>
@@ -522,7 +522,7 @@ export default function ReorderPlannerPage() {
         {detailRec && (
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <p style={{ fontSize: '0.88rem', lineHeight: 1.5 }}>{detailRec.explanation_summary}</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.6rem', fontSize: '0.82rem' }}>
+            <div className="responsive-grid-2" style={{ fontSize: '0.82rem' }}>
               <div>On-Hand Stock: <strong>{detailRec.on_hand_stock}</strong></div>
               <div>Incoming PO Stock: <strong>{detailRec.incoming_stock}</strong></div>
               <div>Inventory Position: <strong>{detailRec.inventory_position}</strong></div>

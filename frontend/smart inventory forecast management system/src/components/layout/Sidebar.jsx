@@ -54,6 +54,7 @@ import { toggleAssistantOpen } from '../../store/aiSlice'
 import { api } from '../../api'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useSessionActions } from '../../hooks/useSessionActions'
+import { acquireBodyScrollLock } from '../../utils/scrollLock'
 import faviconImg from '../../assets/images/favicon.png'
 
 const NAV_GROUPS = [
@@ -267,11 +268,8 @@ export default function Sidebar() {
 
     wasMobileOpenRef.current = true
     const isMobileViewport =
-      typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 960px)').matches
-    const prevOverflow = document.body.style.overflow
-    if (isMobileViewport) {
-      document.body.style.overflow = 'hidden'
-    }
+      typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 1024px)').matches
+    const releaseLock = isMobileViewport ? acquireBodyScrollLock() : () => {}
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus()
@@ -288,7 +286,7 @@ export default function Sidebar() {
     return () => {
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = prevOverflow
+      releaseLock()
     }
   }, [mobileOpen, dispatch])
 
@@ -512,8 +510,16 @@ export default function Sidebar() {
 
         <div className="sidebar-footer">
           {!sidebarCollapsed && (
-            <div style={{ marginBottom: '0.35rem' }}>
-              <div style={{ fontWeight: 600, color: 'var(--erp-text-main)' }}>
+            <div style={{ marginBottom: '0.35rem', minWidth: 0 }}>
+              <div
+                style={{
+                  fontWeight: 600,
+                  color: 'var(--erp-text-main)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {currentWorkspace?.business?.name ||
                   (user?.active_business_id ? `${t('common.workspace')} #${user.active_business_id}` : 'No Active Workspace')}
               </div>

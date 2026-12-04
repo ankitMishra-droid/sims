@@ -113,7 +113,7 @@ export default function PasswordResetPage() {
             <p className="auth-subtitle">{t('auth.resetSubtitle')}</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '1.25rem' }}>
+          <div className="responsive-grid-2" style={{ gap: '0.5rem', marginBottom: '1.25rem' }}>
             <button
               type="button"
               className={`btn ${mode === 'request' ? 'btn-primary' : 'btn-secondary'}`}

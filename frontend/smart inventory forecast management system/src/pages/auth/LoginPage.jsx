@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { Lock, Mail, ArrowRight, ShieldCheck, Sparkles, AlertCircle, Languages, Sun, Moon } from 'lucide-react'
@@ -19,6 +19,18 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [localError, setLocalError] = useState('')
+  const [slowColdStart, setSlowColdStart] = useState(false)
+
+  useEffect(() => {
+    dispatch(setError(null))
+    api.warmUp()
+  }, [dispatch])
+
+  useEffect(() => {
+    if (!loading) return undefined
+    const timer = window.setTimeout(() => setSlowColdStart(true), 4000)
+    return () => window.clearTimeout(timer)
+  }, [loading])
 
   const from = location.state?.from?.pathname || '/dashboard'
 
@@ -31,6 +43,7 @@ export default function LoginPage() {
     }
 
     try {
+      setSlowColdStart(false)
       dispatch(setLoading(true))
       const response = await api.login({ email, password })
       dispatch(
@@ -84,6 +97,8 @@ export default function LoginPage() {
       const msg = err.message || 'Login failed. Please check your credentials.'
       setLocalError(msg)
       dispatch(setError(msg))
+    } finally {
+      setSlowColdStart(false)
     }
   }
 
@@ -161,7 +176,7 @@ export default function LoginPage() {
             </div>
 
             <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.25rem' }}>
                 <label htmlFor="login-password" className="form-label">
                   {t('auth.passwordLabel')} <span className="required">*</span>
                 </label>
@@ -187,6 +202,11 @@ export default function LoginPage() {
               <span>{loading ? 'Authenticating...' : t('common.signIn')}</span>
               <ArrowRight size={16} />
             </button>
+            {loading && slowColdStart && (
+              <p className="form-hint" style={{ textAlign: 'center', margin: 0 }}>
+                Connecting to production server (cold start after inactivity can take 15–30 seconds)...
+              </p>
+            )}
           </form>
 
           {showDemoQuickFill && (
@@ -195,7 +215,7 @@ export default function LoginPage() {
                 <Sparkles size={14} style={{ color: 'var(--erp-brand)' }} />
                 <span>Development Quick Demo Login:</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+              <div className="responsive-grid-2" style={{ gap: '0.5rem' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDemoLogin('architect@stocksangati.com')}>
                   Admin Demo
                 </button>

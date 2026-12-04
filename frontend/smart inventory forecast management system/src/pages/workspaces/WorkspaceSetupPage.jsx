@@ -18,7 +18,7 @@ export default function WorkspaceSetupPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { t, language } = useTranslation()
-  const { workspaces } = useSelector((state) => state.auth)
+  const { workspaces, user } = useSelector((state) => state.auth)
 
   const [loading, setLoading] = useState(true)
   const [invitations, setInvitations] = useState([])
@@ -100,10 +100,12 @@ export default function WorkspaceSetupPage() {
         contact_phone: contactPhone.trim() || null,
         address: address.trim() || null,
       })
-      const refreshedUser = await api.getMe()
+      const refreshedUser = await api.getMe().catch(() =>
+        user ? { ...user, active_business_id: ws.business?.id } : null
+      )
       dispatch(
         switchWorkspaceReset({
-          user: refreshedUser,
+          ...(refreshedUser ? { user: refreshedUser } : {}),
           workspace: ws,
         })
       )

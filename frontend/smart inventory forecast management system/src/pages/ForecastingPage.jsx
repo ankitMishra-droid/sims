@@ -101,12 +101,15 @@ export default function ForecastingPage() {
     Boolean(customEndDate) &&
     customStartDate > customEndDate
 
+  const effectiveCustomStart = historyPreset === 'custom' ? customStartDate : ''
+  const effectiveCustomEnd = historyPreset === 'custom' ? customEndDate : ''
+
   const historyRequestOpts = useMemo(() => {
     if (historyPreset === 'custom') {
       return {
         historyDays: 0,
-        historyStartDate: customStartDate || null,
-        historyEndDate: customEndDate || null,
+        historyStartDate: effectiveCustomStart || null,
+        historyEndDate: effectiveCustomEnd || null,
         historyResolution,
       }
     }
@@ -115,7 +118,7 @@ export default function ForecastingPage() {
       historyDays: presetObj ? presetObj.days : 180,
       historyResolution,
     }
-  }, [historyPreset, customStartDate, customEndDate, historyResolution])
+  }, [historyPreset, effectiveCustomStart, effectiveCustomEnd, historyResolution])
 
   useEffect(() => {
     dispatch(fetchProducts())
@@ -162,8 +165,8 @@ export default function ForecastingPage() {
           setForecastData(fData)
           const minAvail = fData?.history_window_meta?.available_min_date
           const maxAvail = fData?.history_window_meta?.available_max_date
-          if (!customStartDate && minAvail) setCustomStartDate(minAvail)
-          if (!customEndDate && maxAvail) setCustomEndDate(maxAvail)
+          if (minAvail) setCustomStartDate((prev) => prev || minAvail)
+          if (maxAvail) setCustomEndDate((prev) => prev || maxAvail)
         }
       } catch (err) {
         if (!active) return
@@ -183,7 +186,7 @@ export default function ForecastingPage() {
     return () => {
       active = false
     }
-  }, [activeProductId, horizonDays, selectedModel, historyRequestOpts, customDateInvalid, customStartDate, customEndDate])
+  }, [activeProductId, horizonDays, selectedModel, historyRequestOpts, customDateInvalid])
 
   const handleRefreshModel = async () => {
     if (!activeProductId || customDateInvalid) return
@@ -782,7 +785,7 @@ export default function ForecastingPage() {
               </div>
             )}
 
-            <div style={{ height: '340px', width: '100%' }}>
+            <div className="forecast-main-chart-wrap">
               <Line data={combinedChart} options={chartOptions} />
             </div>
           </section>
@@ -874,7 +877,7 @@ export default function ForecastingPage() {
 
           {/* Backtest & Model Metric Charts */}
           {(evaluatedPrimaryRows.length > 0 || backtestPoints.length > 0) && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+            <div className="responsive-auto-grid-md">
               {evaluatedPrimaryRows.length > 0 && (
                 <section className="section-card">
                   <h2 className="section-card-title" style={{ marginBottom: '0.75rem' }}>

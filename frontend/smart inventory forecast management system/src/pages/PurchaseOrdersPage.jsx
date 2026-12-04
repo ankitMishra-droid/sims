@@ -365,17 +365,16 @@ export default function PurchaseOrdersPage() {
 
       {error && <ErrorState message={error} onRetry={() => dispatch(fetchPurchaseOrders())} />}
 
-      <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+      <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="text"
-          className="form-control"
-          style={{ flex: '1 1 240px', maxWidth: '340px' }}
+          className="form-control filter-bar-search"
           placeholder={t('placeholders.searchOrders', 'Search by PO number, supplier name, or notes...')}
           aria-label="Search purchase orders"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
-        <select className="form-control" style={{ width: '200px' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <select className="form-control filter-bar-control" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="ALL">All Statuses</option>
           <option value="DRAFT">DRAFT</option>
           <option value="SENT">SENT</option>
@@ -440,7 +439,7 @@ export default function PurchaseOrdersPage() {
               </FormField>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <strong>Order Items</strong>
               <button type="button" className="btn btn-secondary btn-sm" onClick={addLineItem}>
                 <Plus size={13} /> Add Line

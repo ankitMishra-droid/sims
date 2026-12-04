@@ -198,7 +198,7 @@ export default function KnowledgeBasePage() {
   }
 
   return (
-    <div className="page-container">
+    <div className="erp-page-container">
       <PageHeader
         title={t('ai.knowledgeTitle')}
         subtitle={t('ai.knowledgeSubtitle')}
@@ -230,9 +230,9 @@ export default function KnowledgeBasePage() {
       />
 
       {canWriteDocs && (
-        <section className="card" style={{ marginBottom: '1.25rem' }}>
-          <div className="card-header">
-            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <section className="section-card" style={{ marginBottom: '0.25rem' }}>
+          <div className="section-card-header">
+            <h3 className="section-card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <UploadCloud size={18} />
               {t('ai.uploadTitle')}
             </h3>
@@ -286,7 +286,7 @@ export default function KnowledgeBasePage() {
         </section>
       )}
 
-      <section className="card">
+      <section className="table-card">
         <div className="ai-filter-bar">
           <div style={{ position: 'relative', flex: '1 1 220px' }}>
             <Search

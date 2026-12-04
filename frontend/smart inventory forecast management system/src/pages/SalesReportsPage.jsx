@@ -74,9 +74,10 @@ export default function SalesReportsPage() {
         units: 0,
         revenue: 0,
       }
+      const saleRevenue = Number(sale.revenue ?? sale.total_price ?? 0)
       cur.orders += 1
       cur.units += Number(sale.quantity_sold || 0)
-      cur.revenue += Number(sale.total_price || 0)
+      cur.revenue += saleRevenue
       agg.set(sale.product_id, cur)
     })
     return Array.from(agg.values()).sort((a, b) => b.revenue - a.revenue)
@@ -86,7 +87,7 @@ export default function SalesReportsPage() {
     return sales.reduce(
       (acc, s) => {
         acc.units += Number(s.quantity_sold || 0)
-        acc.revenue += Number(s.total_price || 0)
+        acc.revenue += Number(s.revenue ?? s.total_price ?? 0)
         return acc
       },
       { units: 0, revenue: 0 }
@@ -173,32 +174,32 @@ export default function SalesReportsPage() {
         <>
           <div className="erp-grid-4">
             <KpiCard
-              title="Today's Revenue"
+              label="Today's Revenue"
               value={formatCurrency(metrics?.todays_revenue)}
               subtitle={`${metrics?.sales_count_today ?? 0} orders today`}
               icon={DollarSign}
-              color="emerald"
+              variant="emerald"
             />
             <KpiCard
-              title="This Week Revenue"
+              label="This Week Revenue"
               value={formatCurrency(metrics?.this_weeks_revenue)}
               subtitle={`${metrics?.sales_count_this_week ?? 0} orders this week`}
               icon={TrendingUp}
-              color="blue"
+              variant="blue"
             />
             <KpiCard
-              title="This Month Revenue"
+              label="This Month Revenue"
               value={formatCurrency(metrics?.this_months_revenue)}
               subtitle={`${metrics?.sales_count_this_month ?? 0} orders this month`}
               icon={ShoppingBag}
-              color="purple"
+              variant="purple"
             />
             <KpiCard
-              title="Loaded Range Revenue"
+              label="Loaded Range Revenue"
               value={formatCurrency(rangeTotals.revenue)}
               subtitle={`${rangeTotals.units.toLocaleString()} units across ${sales.length} orders`}
               icon={Calendar}
-              color="amber"
+              variant="amber"
             />
           </div>
 
@@ -215,7 +216,7 @@ export default function SalesReportsPage() {
               columns={columns}
               data={productRevenueRows}
               keyField="product_id"
-              pageSize={10}
+              defaultPageSize={10}
               emptyMessage="No sales recorded in the selected date window."
             />
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { X } from 'lucide-react'
+import { acquireBodyScrollLock } from '../utils/scrollLock'
 
 export default function Modal({
   isOpen,
@@ -26,11 +27,11 @@ export default function Modal({
     if (!isOpen) return undefined
 
     prevFocusedRef.current = document.activeElement
-    document.body.style.overflow = 'hidden'
+    const releaseLock = acquireBodyScrollLock()
     window.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      document.body.style.overflow = ''
+      releaseLock()
       window.removeEventListener('keydown', handleKeyDown)
       if (prevFocusedRef.current && typeof prevFocusedRef.current.focus === 'function') {
         prevFocusedRef.current.focus()

@@ -19,6 +19,7 @@ import { selectAllProducts } from '../../store/productsSlice'
 import { selectAllSuppliers } from '../../store/suppliersSlice'
 import { selectAllPurchaseOrders } from '../../store/purchaseOrdersSlice'
 import { setCommandPaletteOpen } from '../../store/uiSlice'
+import { acquireBodyScrollLock } from '../../utils/scrollLock'
 
 const NAVIGATION_ITEMS = [
   { type: 'Page', title: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, businessTypes: ['retailer', 'wholesaler'] },
@@ -81,13 +82,16 @@ export default function CommandPalette() {
   }, [isOpen, dispatch])
 
   useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        setQuery('')
-        setSelectedIndex(0)
-        inputRef.current?.focus()
-      }, 0)
-      return () => clearTimeout(timer)
+    if (!isOpen) return undefined
+    const releaseLock = acquireBodyScrollLock()
+    const timer = setTimeout(() => {
+      setQuery('')
+      setSelectedIndex(0)
+      inputRef.current?.focus()
+    }, 0)
+    return () => {
+      clearTimeout(timer)
+      releaseLock()
     }
   }, [isOpen])
 
@@ -194,20 +198,23 @@ export default function CommandPalette() {
     >
       <div
         className="modal-sheet"
-        style={{ maxWidth: '600px', maxHeight: '520px', overflow: 'hidden' }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick search"
+        style={{ maxWidth: '600px', maxHeight: 'min(520px, 85dvh)', overflow: 'hidden' }}
       >
         {/* Search Input Bar */}
         <div
           style={{
-            padding: '1rem 1.25rem',
+            padding: '0.85rem 1rem',
             borderBottom: '1px solid var(--erp-border)',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.75rem',
+            gap: '0.65rem',
             backgroundColor: 'var(--erp-surface)',
           }}
         >
-          <Search size={20} color="var(--erp-brand)" />
+          <Search size={18} color="var(--erp-brand)" style={{ flexShrink: 0 }} />
           <input
             ref={inputRef}
             type="text"
@@ -222,24 +229,29 @@ export default function CommandPalette() {
               border: 'none',
               outline: 'none',
               width: '100%',
-              fontSize: '1rem',
+              minWidth: 0,
+              fontSize: '0.95rem',
               color: 'var(--erp-text-main)',
               fontFamily: 'inherit',
               backgroundColor: 'transparent',
             }}
           />
-          <span
+          <button
+            type="button"
+            onClick={() => dispatch(setCommandPaletteOpen(false))}
             style={{
               fontSize: '0.7rem',
               backgroundColor: 'var(--erp-surface-subtle)',
-              padding: '2px 6px',
+              padding: '3px 7px',
               borderRadius: '4px',
               color: 'var(--erp-text-muted)',
               fontFamily: 'var(--font-mono)',
+              flexShrink: 0,
             }}
+            aria-label="Close quick search"
           >
-            ESC to close
-          </span>
+            ESC
+          </button>
         </div>
 
         {/* Results List */}
@@ -270,11 +282,12 @@ export default function CommandPalette() {
                   }}
                   onMouseEnter={() => setSelectedIndex(idx)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
                     <div
                       style={{
                         width: '32px',
                         height: '32px',
+                        flexShrink: 0,
                         borderRadius: '6px',
                         backgroundColor: isSelected ? 'var(--erp-surface)' : 'var(--erp-surface-subtle)',
                         display: 'flex',
@@ -285,29 +298,29 @@ export default function CommandPalette() {
                     >
                       <Icon size={16} />
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{item.title}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.subtitle}
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                     <span
                       style={{
                         fontSize: '0.675rem',
                         textTransform: 'uppercase',
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        backgroundColor: '#f1f5f9',
-                        color: '#64748b',
+                        backgroundColor: 'var(--erp-surface-subtle)',
+                        color: 'var(--erp-text-muted)',
                         fontWeight: 600,
                       }}
                     >
                       {item.type}
                     </span>
-                    <ArrowRight size={14} color="#94a3b8" />
+                    <ArrowRight size={14} style={{ color: 'var(--erp-text-muted)' }} />
                   </div>
                 </div>
               )

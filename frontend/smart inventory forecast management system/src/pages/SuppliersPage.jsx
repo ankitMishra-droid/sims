@@ -187,8 +187,7 @@ export default function SuppliersPage() {
       <div className="section-card">
         <input
           type="text"
-          className="form-control"
-          style={{ maxWidth: '380px' }}
+          className="form-control filter-bar-search"
           placeholder={t('placeholders.searchSuppliers', 'Search supplier by name, contact, email, or phone...')}
           aria-label="Search suppliers"
           value={searchQuery}

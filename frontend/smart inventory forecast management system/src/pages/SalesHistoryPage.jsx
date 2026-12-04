@@ -210,8 +210,7 @@ export default function SalesHistoryPage() {
       <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="text"
-          className="form-control"
-          style={{ flex: '1 1 220px', maxWidth: '320px' }}
+          className="form-control filter-bar-search"
           placeholder={t('placeholders.searchSales', 'Search Sale ID, product name, or SKU...')}
           aria-label="Search sales history"
           value={searchQuery}
@@ -219,16 +218,14 @@ export default function SalesHistoryPage() {
         />
         <input
           type="date"
-          className="form-control"
-          style={{ width: '160px' }}
+          className="form-control filter-bar-control"
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           aria-label="Start date"
         />
         <input
           type="date"
-          className="form-control"
-          style={{ width: '160px' }}
+          className="form-control filter-bar-control"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
           aria-label="End date"

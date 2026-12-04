@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { User, Mail, Lock, Globe, ArrowRight, ShieldCheck, AlertCircle, Languages, Sun, Moon } from 'lucide-react'
@@ -20,6 +20,11 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [preferredLanguage, setPreferredLanguage] = useState(language || 'en')
   const [localError, setLocalError] = useState('')
+
+  useEffect(() => {
+    dispatch(setError(null))
+    api.warmUp()
+  }, [dispatch])
 
   const handleSubmit = async (e) => {
     e.preventDefault()

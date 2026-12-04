@@ -66,6 +66,7 @@ export default class ErrorBoundary extends React.Component {
               {this.state.error?.message || 'An unexpected error occurred while rendering this view.'}
             </p>
             <button
+              type="button"
               onClick={this.handleReset}
               className="btn btn-primary"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}

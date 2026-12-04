@@ -11,7 +11,87 @@ export const API_BASE_URL = rawEnvApiUrl
   ? ''
   : 'http://127.0.0.1:8000'
 
+const DEFAULT_VERCEL_PROXY_TARGET = 'https://sims-cok9.onrender.com'
+const RELATIVE_PROXY_STORAGE_KEY = 'stocksangati_prefer_relative_proxy'
+
 let _refreshPromise = null
+let _preferRelativeProxy = false
+let _lastWarmUpAt = 0
+
+function isPublicBrowserHost() {
+  if (typeof window === 'undefined' || !window.location?.hostname) return false
+  const h = window.location.hostname
+  return h !== 'localhost' && h !== '127.0.0.1'
+}
+
+function isVercelProxiedHost() {
+  if (typeof window === 'undefined' || !window.location?.hostname) return false
+  return window.location.hostname.toLowerCase().endsWith('.vercel.app')
+}
+
+function shouldUseRelativeProxy() {
+  if (_preferRelativeProxy) return true
+  if (isVercelProxiedHost() && (!API_BASE_URL || API_BASE_URL === DEFAULT_VERCEL_PROXY_TARGET)) {
+    return true
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      if (sessionStorage.getItem(RELATIVE_PROXY_STORAGE_KEY) === '1') {
+        _preferRelativeProxy = true
+        return true
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+  }
+  return false
+}
+
+function latchRelativeProxy() {
+  _preferRelativeProxy = true
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(RELATIVE_PROXY_STORAGE_KEY, '1')
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+  }
+}
+
+export function resetApiTransportState() {
+  _preferRelativeProxy = false
+  _lastWarmUpAt = 0
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.removeItem(RELATIVE_PROXY_STORAGE_KEY)
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+  }
+}
+
+async function fetchWithTimeout(url, config, timeoutMs = 35000) {
+  if (config?.signal || typeof AbortController === 'undefined' || !timeoutMs || timeoutMs <= 0) {
+    return fetch(url, config)
+  }
+  const controller = new AbortController()
+  const timerId = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...config, signal: controller.signal })
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error(
+        'Server is taking too long to respond (Render free tier may be waking from sleep). Please try again in a few seconds.'
+      )
+      timeoutErr.status = 408
+      timeoutErr.isTimeout = true
+      throw timeoutErr
+    }
+    throw err
+  } finally {
+    clearTimeout(timerId)
+  }
+}
 
 function getStoredUserBusinessId() {
   if (typeof window === 'undefined') return null
@@ -44,11 +124,16 @@ async function tryRefreshSession() {
   if (!refreshToken) return null
 
   if (!_refreshPromise) {
-    _refreshPromise = fetch(`${API_BASE_URL}/api/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    })
+    const refreshBase = shouldUseRelativeProxy() ? '' : API_BASE_URL
+    _refreshPromise = fetchWithTimeout(
+      `${refreshBase}/api/auth/refresh`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      },
+      25000
+    )
       .then(async (res) => {
         if (!res.ok) return null
         const data = await res.json()
@@ -98,8 +183,16 @@ function buildApiError(status, data) {
 }
 
 async function handleHttpResponse(res, endpoint, options, _retried, token) {
-  const isJson = Boolean(res.headers.get('content-type')?.includes('application/json'))
+  const contentType = res.headers.get('content-type') || ''
+  const isJson = contentType.includes('application/json')
+  const isHtml = contentType.includes('text/html')
   const data = isJson ? await res.json() : await res.text()
+
+  if (isHtml) {
+    throw buildApiError(res.status >= 400 ? res.status : 502, {
+      detail: 'API endpoint returned HTML instead of JSON. Check frontend proxy rewrites.',
+    })
+  }
 
   if (!res.ok) {
     const isAuthEndpoint =
@@ -129,8 +222,9 @@ async function handleHttpResponse(res, endpoint, options, _retried, token) {
 async function request(endpoint, options = {}, _retried = false) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('stocksangati_token') : null
   const activeBizId = getStoredUserBusinessId()
+  const { timeoutMs = 35000, ...fetchOptions } = options
 
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData
   const defaultHeaders = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     Accept: 'application/json',
@@ -139,31 +233,38 @@ async function request(endpoint, options = {}, _retried = false) {
   }
 
   const config = {
-    ...options,
+    ...fetchOptions,
     headers: {
       ...defaultHeaders,
-      ...options.headers,
+      ...fetchOptions.headers,
     },
   }
 
-  const targetUrl = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`
+  const baseUrl = shouldUseRelativeProxy() ? '' : API_BASE_URL
+  const targetUrl = endpoint.startsWith('http') ? endpoint : `${baseUrl}${endpoint}`
 
   try {
-    const res = await fetch(targetUrl, config)
+    const res = await fetchWithTimeout(targetUrl, config, timeoutMs)
     return await handleHttpResponse(res, endpoint, options, _retried, token)
   } catch (err) {
+    if (err?.isTimeout) {
+      throw err
+    }
     // Only fall back to relative URL when targeting an external API_BASE_URL that hit a transport error
-    if (API_BASE_URL && !err.status && err.name === 'TypeError' && !endpoint.startsWith('http')) {
+    if (baseUrl && !err.status && err.name === 'TypeError' && !endpoint.startsWith('http')) {
       try {
-        const fallbackRes = await fetch(endpoint, config)
-        const fallbackIsJson = Boolean(
-          fallbackRes.headers.get('content-type')?.includes('application/json')
-        )
-        if (fallbackRes.ok || fallbackIsJson) {
+        const fallbackRes = await fetchWithTimeout(endpoint, config, timeoutMs)
+        const fallbackContentType = fallbackRes.headers.get('content-type') || ''
+        const fallbackIsJson = fallbackContentType.includes('application/json')
+        const fallbackIsHtml = fallbackContentType.includes('text/html')
+        if (!fallbackIsHtml && (fallbackRes.ok || fallbackIsJson)) {
+          if (isPublicBrowserHost()) {
+            latchRelativeProxy()
+          }
           return await handleHttpResponse(fallbackRes, endpoint, options, _retried, token)
         }
       } catch (fallbackErr) {
-        if (fallbackErr?.status) {
+        if (fallbackErr?.status || fallbackErr?.isTimeout) {
           throw fallbackErr
         }
       }
@@ -179,14 +280,24 @@ async function request(endpoint, options = {}, _retried = false) {
 }
 
 export const api = {
+  warmUp: () => {
+    if (typeof fetch === 'undefined') return
+    const now = Date.now()
+    if (now - _lastWarmUpAt < 30000) return
+    _lastWarmUpAt = now
+    const healthUrl =
+      shouldUseRelativeProxy() || !API_BASE_URL ? '/health' : `${API_BASE_URL}/health`
+    fetchWithTimeout(healthUrl, { method: 'GET' }, 12000).catch(() => {})
+  },
   // Authentication & Session
   register: (userData) =>
     request('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
     }),
-  login: (credentials) =>
+  login: (credentials, reqOptions = {}) =>
     request('/api/auth/login', {
+      ...reqOptions,
       method: 'POST',
       body: JSON.stringify(credentials),
     }),

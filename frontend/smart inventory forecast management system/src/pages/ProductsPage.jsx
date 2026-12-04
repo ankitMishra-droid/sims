@@ -242,16 +242,14 @@ export default function ProductsPage() {
       <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="text"
-          className="form-control"
-          style={{ flex: '1 1 240px', maxWidth: '360px' }}
+          className="form-control filter-bar-search"
           placeholder={t('placeholders.searchProducts', 'Search by product name, SKU, or category...')}
           aria-label="Search products"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
         <select
-          className="form-control"
-          style={{ width: '180px' }}
+          className="form-control filter-bar-control"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
@@ -263,8 +261,7 @@ export default function ProductsPage() {
           ))}
         </select>
         <select
-          className="form-control"
-          style={{ width: '170px' }}
+          className="form-control filter-bar-control"
           value={stockFilter}
           onChange={(e) => setStockFilter(e.target.value)}
         >

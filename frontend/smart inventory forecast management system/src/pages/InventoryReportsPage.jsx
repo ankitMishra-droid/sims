@@ -139,32 +139,32 @@ export default function InventoryReportsPage() {
         <>
           <div className="erp-grid-4">
             <KpiCard
-              title="Active Catalog SKUs"
+              label="Active Catalog SKUs"
               value={Number(summary?.total_products || 0).toLocaleString()}
               subtitle={`${Number(summary?.total_stock_units || 0).toLocaleString()} total units on hand`}
               icon={Package}
-              color="blue"
+              variant="blue"
             />
             <KpiCard
-              title="Total Inventory Valuation"
+              label="Total Inventory Valuation"
               value={formatCurrency(summary?.total_inventory_value)}
               subtitle="Based on on-hand units × unit cost"
               icon={DollarSign}
-              color="emerald"
+              variant="emerald"
             />
             <KpiCard
-              title="Incoming PO Stock"
+              label="Incoming PO Stock"
               value={Number(totalIncoming).toLocaleString()}
               subtitle="Units on SENT / PARTIALLY RECEIVED POs"
               icon={Truck}
-              color="purple"
+              variant="purple"
             />
             <KpiCard
-              title="Low-Stock Products"
+              label="Low-Stock Products"
               value={Number(summary?.low_stock_products || 0).toLocaleString()}
               subtitle="Products at or below reorder threshold"
               icon={AlertTriangle}
-              color="amber"
+              variant="amber"
             />
           </div>
 
@@ -179,7 +179,7 @@ export default function InventoryReportsPage() {
                 columns={columns}
                 data={categoryBreakdown}
                 keyField="category"
-                pageSize={8}
+                defaultPageSize={8}
                 emptyMessage="No active inventory categories found."
               />
             </div>

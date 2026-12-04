@@ -171,19 +171,17 @@ export default function StockManagementPage() {
 
       {error && <ErrorState message={error} onRetry={() => dispatch(fetchInventoryPositions())} />}
 
-      <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+      <div className="section-card" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="text"
-          className="form-control"
-          style={{ flex: '1 1 240px', maxWidth: '360px' }}
+          className="form-control filter-bar-search"
           placeholder={t('placeholders.searchStock', 'Search inventory by SKU or product name...')}
           aria-label="Search stock positions"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
         <select
-          className="form-control"
-          style={{ width: '180px' }}
+          className="form-control filter-bar-control"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >

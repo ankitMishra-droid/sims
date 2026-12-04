@@ -589,3 +589,32 @@ def test_backfill_populates_required_business_defaults_without_server_defaults(t
             assert bool(member[2]) is True
     finally:
         orm_engine.dispose()
+
+
+def test_startup_fast_path_skips_redundant_backfill_when_schema_is_current(tmp_path):
+    from app.db_migrate import _is_schema_and_backfill_current
+
+    db_file = tmp_path / "fast_path.db"
+    url = f"sqlite:///{db_file.as_posix()}"
+    fast_engine = create_engine(url, connect_args={"check_same_thread": False})
+    try:
+        assert _is_schema_and_backfill_current(fast_engine) is False
+        ensure_schema_and_backfill(fast_engine)
+        # Empty DB with 0 users & 0 businesses still passes fast-path safely
+        assert _is_schema_and_backfill_current(fast_engine) is True
+
+        # Insert user without business -> fast-path sees missing workspace and requires backfill
+        with fast_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO users (id, name, email, password_hash, role, preferred_language, token_version, is_active) "
+                    "VALUES (1, 'Fast Owner', 'fast@sims.in', :pw, 'admin', 'en', 1, 1)"
+                ),
+                {"pw": hash_password("Secret123!")},
+            )
+        assert _is_schema_and_backfill_current(fast_engine) is False
+
+        ensure_schema_and_backfill(fast_engine)
+        assert _is_schema_and_backfill_current(fast_engine) is True
+    finally:
+        fast_engine.dispose()

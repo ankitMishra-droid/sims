@@ -251,13 +251,13 @@ export default function DataTable({
           </div>
 
           {/* Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             {/* Page Size Selector */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span>Rows per page:</span>
               <select
                 className="form-control"
-                style={{ width: '65px', padding: '0.2rem 0.4rem', fontSize: '0.775rem' }}
+                style={{ width: '68px', padding: '0.25rem 0.4rem', fontSize: '0.775rem' }}
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value))
@@ -272,21 +272,25 @@ export default function DataTable({
             </div>
 
             {/* Navigation buttons */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
               <button
+                type="button"
                 className="btn btn-subtle btn-sm"
                 onClick={() => setCurrentPage(1)}
                 disabled={safeCurrentPage === 1}
                 title="First Page"
+                aria-label="First page"
                 style={{ padding: '0.25rem 0.45rem' }}
               >
                 <ChevronsLeft size={15} />
               </button>
               <button
+                type="button"
                 className="btn btn-subtle btn-sm"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={safeCurrentPage === 1}
                 title="Previous Page"
+                aria-label="Previous page"
                 style={{ padding: '0.25rem 0.45rem' }}
               >
                 <ChevronLeft size={15} />
@@ -297,19 +301,23 @@ export default function DataTable({
               </span>
 
               <button
+                type="button"
                 className="btn btn-subtle btn-sm"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={safeCurrentPage === totalPages}
                 title="Next Page"
+                aria-label="Next page"
                 style={{ padding: '0.25rem 0.45rem' }}
               >
                 <ChevronRight size={15} />
               </button>
               <button
+                type="button"
                 className="btn btn-subtle btn-sm"
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={safeCurrentPage === totalPages}
                 title="Last Page"
+                aria-label="Last page"
                 style={{ padding: '0.25rem 0.45rem' }}
               >
                 <ChevronsRight size={15} />

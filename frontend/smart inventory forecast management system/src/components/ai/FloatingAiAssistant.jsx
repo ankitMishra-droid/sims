@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   Bot,
   X,
+  Minus,
   Minimize2,
   Maximize2,
   Plus,
@@ -21,6 +22,7 @@ import AiMessageContent from './AiMessageContent'
 import { filterUserFacingSources } from './aiFormatting'
 import { api } from '../../api'
 import { useTranslation } from '../../hooks/useTranslation'
+import { acquireBodyScrollLock } from '../../utils/scrollLock'
 import { addToast } from '../../store/uiSlice'
 import {
   setAssistantOpen,
@@ -83,6 +85,29 @@ export default function FloatingAiAssistant() {
 
   const hasWorkspace = !!currentWorkspace?.business?.id
   const workspaceId = currentWorkspace?.business?.id
+  const isPanelVisible = Boolean(user && hasWorkspace && isOpen && !isMinimized)
+
+  useEffect(() => {
+    if (!isPanelVisible) return undefined
+    const releaseLock = acquireBodyScrollLock({ lockRoot: true })
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        if (isExpanded) {
+          dispatch(setAssistantExpanded(false))
+        } else {
+          dispatch(setAssistantMinimized(true))
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      releaseLock()
+    }
+  }, [isPanelVisible, isExpanded, dispatch])
 
   useEffect(() => {
     if (!isOpen || !hasWorkspace) return
@@ -276,6 +301,18 @@ export default function FloatingAiAssistant() {
           <button
             type="button"
             className="icon-btn-sm"
+            onClick={() => {
+              dispatch(setAssistantMinimized(false))
+              dispatch(setAssistantExpanded(true))
+            }}
+            title={t('ai.fullscreen', 'Full Screen')}
+            aria-label={t('ai.fullscreen', 'Full Screen')}
+          >
+            <Maximize2 size={13} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn-sm"
             onClick={() => dispatch(setAssistantOpen(false))}
             title={t('ai.close')}
             aria-label={t('ai.close')}
@@ -286,12 +323,19 @@ export default function FloatingAiAssistant() {
       )}
 
       {isOpen && !isMinimized && (
-        <section
-          id="stocksangati-ai-dialog"
-          className={`ai-panel ${isExpanded ? 'expanded' : ''}`}
-          role="dialog"
-          aria-label={t('ai.assistantTitle')}
-        >
+        <>
+          <div
+            className="ai-backdrop"
+            aria-hidden="true"
+            onClick={() => dispatch(setAssistantMinimized(true))}
+          />
+          <section
+            id="stocksangati-ai-dialog"
+            className={`ai-panel ${isExpanded ? 'expanded' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('ai.assistantTitle')}
+          >
           <header className="ai-panel-header">
             <div className="ai-panel-title-wrap">
               <div className="ai-panel-icon">
@@ -329,12 +373,18 @@ export default function FloatingAiAssistant() {
               </button>
               <button
                 type="button"
-                className="icon-btn-sm"
-                title={isExpanded ? t('ai.collapse') : t('ai.expand')}
-                aria-label={isExpanded ? t('ai.collapse') : t('ai.expand')}
+                className={`icon-btn-sm ai-fullscreen-btn ${isExpanded ? 'active' : ''}`}
+                title={isExpanded ? t('ai.exitFullscreen', 'Exit Full Screen') : t('ai.fullscreen', 'Full Screen')}
+                aria-label={isExpanded ? t('ai.exitFullscreen', 'Exit Full Screen') : t('ai.fullscreen', 'Full Screen')}
+                aria-pressed={isExpanded}
                 onClick={() => dispatch(setAssistantExpanded(!isExpanded))}
               >
-                <Maximize2 size={14} />
+                {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                {isExpanded && (
+                  <span className="ai-fullscreen-label">
+                    {t('ai.exitFullscreen', 'Exit Full Screen')}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -343,7 +393,7 @@ export default function FloatingAiAssistant() {
                 aria-label={t('ai.minimize')}
                 onClick={() => dispatch(setAssistantMinimized(true))}
               >
-                <Minimize2 size={14} />
+                <Minus size={14} />
               </button>
               <button
                 type="button"
@@ -661,6 +711,7 @@ export default function FloatingAiAssistant() {
             </button>
           </form>
         </section>
+        </>
       )}
     </div>
   )

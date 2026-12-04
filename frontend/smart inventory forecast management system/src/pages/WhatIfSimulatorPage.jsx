@@ -166,7 +166,7 @@ export default function WhatIfSimulatorPage() {
       />
 
       {/* Main Grid: Left Controls, Right Results */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
         {/* Scenario Parameters Card */}
         <div className="section-card">
           <div className="section-card-header" style={{ justifyContent: 'flex-start' }}>
@@ -253,7 +253,7 @@ export default function WhatIfSimulatorPage() {
                   +{plannedRestockQty} units (Arrival: Day {restockDay})
                 </strong>
               </div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <input
                   type="number"
                   min="0"
@@ -263,7 +263,7 @@ export default function WhatIfSimulatorPage() {
                   onChange={(e) => setPlannedRestockQty(e.target.value)}
                   placeholder={t('placeholders.simRestockQty', 'e.g. 100 units')}
                   aria-label="Planned restock quantity"
-                  style={{ flex: 1 }}
+                  style={{ flex: '1 1 140px' }}
                 />
                 <input
                   type="number"
@@ -274,7 +274,7 @@ export default function WhatIfSimulatorPage() {
                   onChange={(e) => setRestockDay(e.target.value)}
                   placeholder={t('placeholders.simRestockDay', 'e.g. Day 7')}
                   aria-label="Expected restock arrival day"
-                  style={{ width: '120px' }}
+                  style={{ flex: '1 1 110px' }}
                 />
               </div>
             </div>
@@ -337,7 +337,7 @@ export default function WhatIfSimulatorPage() {
             </div>
 
             {/* Metrics Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+            <div className="responsive-grid-2" style={{ gap: '1rem' }}>
               <div className="kpi-card rose">
                 <div className="kpi-content">
                   <span className="kpi-label">Unmet Demand</span>
@@ -388,7 +388,7 @@ export default function WhatIfSimulatorPage() {
       </div>
 
       {/* Trajectory Graph */}
-      <div className="section-card" style={{ height: '400px', display: 'flex', flexDirection: 'column' }}>
+      <div className="section-card" style={{ minHeight: '380px', display: 'flex', flexDirection: 'column' }}>
         <div className="section-card-header">
           <h3 className="section-card-title" style={{ margin: 0 }}>
             Simulated Inventory Depletion Trajectory (60-Day Horizon)
@@ -397,10 +397,10 @@ export default function WhatIfSimulatorPage() {
             Red curve indicates inventory depletion below zero
           </span>
         </div>
-        <div style={{ flex: 1, minHeight: '300px' }}>
+        <div style={{ flex: 1, height: '320px', minHeight: '300px', position: 'relative' }}>
           {loading ? (
             <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--erp-text-muted)', gap: '0.75rem' }}>
-              <RefreshCw className="spin" size={28} style={{ color: 'var(--erp-primary)' }} />
+              <RefreshCw className="animate-spin" size={28} style={{ color: 'var(--erp-primary)' }} />
               <span style={{ fontSize: 'var(--text-base)', fontWeight: 'var(--font-weight-medium)' }}>Running scenario simulation...</span>
             </div>
           ) : trajectory.length > 0 ? (

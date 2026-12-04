@@ -12,17 +12,19 @@ export function LoadingState({ message = 'Loading data...' }) {
 
 export function EmptyState({
   title = 'No records found',
-  description = 'There are no items to display yet.',
+  description = null,
+  message = null,
   action = null,
   icon: Icon = FolderOpen,
 }) {
+  const displayDesc = description || message || 'There are no items to display yet.'
   return (
     <div className="section-card empty-state">
       <div className="empty-state-icon">
         <Icon size={24} />
       </div>
       <div className="empty-state-title">{title}</div>
-      <p className="empty-state-desc">{description}</p>
+      <p className="empty-state-desc">{displayDesc}</p>
       {action && <div style={{ marginTop: '1rem' }}>{action}</div>}
     </div>
   )

@@ -76,6 +76,16 @@ export default function TopHeader() {
       <div className="app-header-right">
         <button
           type="button"
+          className="mobile-menu-btn mobile-only"
+          onClick={() => dispatch(setCommandPaletteOpen(true))}
+          aria-label={t('common.search', 'Search')}
+          title={t('common.quickSearch', 'Quick search...')}
+        >
+          <Search size={17} />
+        </button>
+
+        <button
+          type="button"
           id="mobile-nav-toggle-btn"
           className="mobile-menu-btn"
           onClick={() => dispatch(toggleMobileSidebar())}

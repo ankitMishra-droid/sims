@@ -564,7 +564,7 @@ export default function OnboardingWizardPage() {
               </div>
 
               {draftProducts.map((row) => (
-                <div key={row._key} style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'end' }}>
+                <div key={row._key} className="onb-product-row">
                   <div className="form-group">
                     <label className="form-label" htmlFor={`onb-prod-sku-${row._key}`}>SKU <span className="required">*</span></label>
                     <input
@@ -657,7 +657,7 @@ export default function OnboardingWizardPage() {
           {currentStep === 7 && (
             <div style={{ display: 'grid', gap: '0.8rem' }}>
               {draftSuppliers.map((row) => (
-                <div key={row._key} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 0.7fr auto', gap: '0.5rem', alignItems: 'end' }}>
+                <div key={row._key} className="onb-supplier-row">
                   <div className="form-group">
                     <label className="form-label" htmlFor={`onb-sup-name-${row._key}`}>Supplier Name <span className="required">*</span></label>
                     <input
@@ -755,18 +755,9 @@ export default function OnboardingWizardPage() {
                 workspaceProducts.map((p) => (
                   <div
                     key={p.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      padding: '0.7rem 0.9rem',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--erp-surface-subtle)',
-                      border: '1px solid var(--erp-border)',
-                    }}
+                    className="onb-opening-row"
                   >
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <strong>{p.name}</strong>
                       <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)' }}>
                         SKU: {p.sku} • Current stock: {p.current_stock}
@@ -777,8 +768,7 @@ export default function OnboardingWizardPage() {
                       min={0}
                       placeholder={t('placeholders.openingStock', 'e.g. 25')}
                       aria-label={`Opening stock for ${p.name}`}
-                      className="form-control"
-                      style={{ width: '140px' }}
+                      className="form-control onb-opening-input"
                       value={openingEntries[p.id] ?? ''}
                       onChange={(e) =>
                         setOpeningEntries({ ...openingEntries, [p.id]: e.target.value })
@@ -853,7 +843,7 @@ export default function OnboardingWizardPage() {
               <span>{t('common.back')}</span>
             </button>
 
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
               {OPTIONAL_STEPS.has(currentStep) && (
                 <button
                   type="button"

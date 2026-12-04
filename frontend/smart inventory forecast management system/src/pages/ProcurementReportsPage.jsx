@@ -139,32 +139,32 @@ export default function ProcurementReportsPage() {
         <>
           <div className="erp-grid-4">
             <KpiCard
-              title="Total Purchase Orders"
+              label="Total Purchase Orders"
               value={Number(poMetrics?.total_purchase_orders || 0).toLocaleString()}
               subtitle={`${poMetrics?.pending_purchase_orders ?? 0} pending orders`}
               icon={ClipboardList}
-              color="blue"
+              variant="blue"
             />
             <KpiCard
-              title="Expected Incoming Units"
+              label="Expected Incoming Units"
               value={Number(poMetrics?.expected_stock || 0).toLocaleString()}
               subtitle={`${poMetrics?.incomplete_deliveries ?? 0} partially received`}
               icon={Truck}
-              color="emerald"
+              variant="emerald"
             />
             <KpiCard
-              title="Active Suppliers"
+              label="Active Suppliers"
               value={Number(supMetrics?.active_suppliers || 0).toLocaleString()}
               subtitle={`${supMetrics?.total_suppliers ?? 0} total suppliers`}
               icon={Users}
-              color="purple"
+              variant="purple"
             />
             <KpiCard
-              title="Suppliers With Pending POs"
+              label="Suppliers With Pending POs"
               value={Number(supMetrics?.suppliers_with_pending_pos || 0).toLocaleString()}
               subtitle={`${supMetrics?.inactive_suppliers ?? 0} inactive suppliers`}
               icon={Clock}
-              color="amber"
+              variant="amber"
             />
           </div>
 
@@ -207,7 +207,7 @@ export default function ProcurementReportsPage() {
                 columns={supplierColumns}
                 data={supplierSummary}
                 keyField="supplier_id"
-                pageSize={8}
+                defaultPageSize={8}
                 emptyMessage="No supplier purchase orders recorded yet."
               />
             </div>

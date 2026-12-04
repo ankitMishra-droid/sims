@@ -375,7 +375,7 @@ export default function AIUsagePage() {
   const totals = summary?.totals || {}
 
   return (
-    <div className="page-container">
+    <div className="erp-page-container">
       <PageHeader
         title={t('ai.aiUsageTitle')}
         subtitle={t('ai.aiUsageSubtitle')}
@@ -509,28 +509,47 @@ export default function AIUsagePage() {
       {activeTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="ai-admin-grid">
-            <ChartCard
-              title="Daily AI Credit Consumption & Refunds"
-              subtitle={`Last ${windowDays} days`}
-              isEmpty={(summary?.daily_trends || []).length === 0}
-              emptyText="No metered AI usage recorded in this window."
-            >
-              <Bar
-                data={trendChartData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: { legend: { position: 'bottom' } },
-                }}
+            {(summary?.daily_trends || []).length === 0 ? (
+              <EmptyState
+                title="Daily AI Credit Consumption & Refunds"
+                description="No metered AI usage recorded in this window."
+                icon={Coins}
               />
-            </ChartCard>
+            ) : (
+              <ChartCard
+                title="Daily AI Credit Consumption & Refunds"
+                subtitle={`Last ${windowDays} days`}
+              >
+                <Bar
+                  data={trendChartData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: { position: 'bottom', labels: { color: chartColors.textColor } },
+                      tooltip: {
+                        backgroundColor: chartColors.tooltipBg,
+                        borderColor: chartColors.tooltipBorder,
+                        borderWidth: 1,
+                        titleColor: chartColors.tooltipTitleColor,
+                        bodyColor: chartColors.tooltipBodyColor,
+                      },
+                    },
+                    scales: {
+                      x: { grid: { color: chartColors.gridColor }, ticks: { color: chartColors.textColor } },
+                      y: { grid: { color: chartColors.gridColor }, ticks: { color: chartColors.textColor } },
+                    },
+                  }}
+                />
+              </ChartCard>
+            )}
 
             <div className="table-card" style={{ padding: '1rem' }}>
               <h3 style={{ margin: '0 0 0.75rem 0', fontSize: '0.96rem' }}>
                 Workspace Rate & Quota Policies
               </h3>
               {account?.limits && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', fontSize: '0.85rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.65rem', fontSize: '0.85rem' }}>
                   <div><strong>Plan Tier:</strong> {account.plan_tier}</div>
                   <div><strong>Status:</strong> {account.status}</div>
                   <div><strong>RPM Limit:</strong> {account.limits.rpm_limit} / min</div>
@@ -546,26 +565,28 @@ export default function AIUsagePage() {
               {(summary?.by_operation || []).length === 0 ? (
                 <div style={{ fontSize: '0.84rem', color: 'var(--erp-text-muted)' }}>No operations recorded yet.</div>
               ) : (
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Operation</th>
-                      <th>Requests</th>
-                      <th>Tokens</th>
-                      <th>Credits</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {summary.by_operation.map((op) => (
-                      <tr key={op.operation_type}>
-                        <td>{op.operation_type}</td>
-                        <td>{op.requests}</td>
-                        <td>{Number(op.total_tokens || 0).toLocaleString()}</td>
-                        <td>{Number(op.credits_consumed || 0).toFixed(3)}</td>
+                <div className="table-responsive">
+                  <table className="erp-table">
+                    <thead>
+                      <tr>
+                        <th>Operation</th>
+                        <th>Requests</th>
+                        <th>Tokens</th>
+                        <th>Credits</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {summary.by_operation.map((op) => (
+                        <tr key={op.operation_type}>
+                          <td>{op.operation_type}</td>
+                          <td>{op.requests}</td>
+                          <td>{Number(op.total_tokens || 0).toLocaleString()}</td>
+                          <td>{Number(op.credits_consumed || 0).toFixed(3)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
@@ -573,7 +594,8 @@ export default function AIUsagePage() {
           {pricing && (
             <div className="table-card" style={{ padding: '1rem' }}>
               <h3 style={{ margin: '0 0 0.75rem 0', fontSize: '0.96rem' }}>Active Credit Tariff</h3>
-              <table className="erp-table">
+              <div className="table-responsive">
+                <table className="erp-table">
                 <thead>
                   <tr>
                     <th>Capability</th>
@@ -606,6 +628,7 @@ export default function AIUsagePage() {
                   </tr>
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>
@@ -615,8 +638,8 @@ export default function AIUsagePage() {
         <div className="table-card">
           <div className="ai-filter-bar">
             <select
-              className="form-control"
-              style={{ maxWidth: '220px' }}
+              className="form-control filter-bar-control"
+              style={{ maxWidth: '240px' }}
               value={txFilter}
               onChange={(e) => setTxFilter(e.target.value)}
             >
@@ -677,7 +700,7 @@ export default function AIUsagePage() {
               </table>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem' }}>
             <span style={{ fontSize: '0.82rem', color: 'var(--erp-text-muted)' }}>
               Showing {txPage.items.length} of {txPage.total}
             </span>
@@ -707,8 +730,7 @@ export default function AIUsagePage() {
         <div className="table-card">
           <div className="ai-filter-bar">
             <select
-              className="form-control"
-              style={{ maxWidth: '170px' }}
+              className="form-control filter-bar-control"
               value={logStatusFilter}
               onChange={(e) => setLogStatusFilter(e.target.value)}
             >
@@ -718,8 +740,7 @@ export default function AIUsagePage() {
               <option value="reserved">Reserved</option>
             </select>
             <select
-              className="form-control"
-              style={{ maxWidth: '190px' }}
+              className="form-control filter-bar-control"
               value={logOpFilter}
               onChange={(e) => setLogOpFilter(e.target.value)}
             >
@@ -790,7 +811,7 @@ export default function AIUsagePage() {
               </table>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.75rem 1rem' }}>
             <span style={{ fontSize: '0.82rem', color: 'var(--erp-text-muted)' }}>
               Showing {logsPage.items.length} of {logsPage.total}
             </span>
@@ -819,7 +840,11 @@ export default function AIUsagePage() {
       {activeTab === 'admin' && canManageCredits && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="ai-admin-grid">
-            <form className="table-card" style={{ padding: '1rem' }} onSubmit={handleAdjustCredits}>
+            <form
+              className="table-card"
+              style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
+              onSubmit={handleAdjustCredits}
+            >
               <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '0.98rem' }}>
                 Adjust Workspace AI Credits
               </h3>
@@ -878,11 +903,15 @@ export default function AIUsagePage() {
               </button>
             </form>
 
-            <form className="table-card" style={{ padding: '1rem' }} onSubmit={handleSavePolicies}>
+            <form
+              className="table-card"
+              style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
+              onSubmit={handleSavePolicies}
+            >
               <h3 style={{ margin: '0 0 0.85rem 0', fontSize: '0.98rem' }}>
                 Rate Limits, Daily Quotas & AI Access Policy
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+              <div className="responsive-grid-2" style={{ gap: '0.65rem' }}>
                 <div className="form-group">
                   <label className="form-label">AI Status</label>
                   <select
@@ -975,7 +1004,7 @@ export default function AIUsagePage() {
           </div>
 
           <div className="table-card" style={{ padding: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '0.98rem' }}>Paused & Failed Document Ingestion Recovery</h3>
               <button
                 type="button"
@@ -990,59 +1019,61 @@ export default function AIUsagePage() {
                 No paused or failed ingestion jobs in this workspace.
               </div>
             ) : (
-              <table className="erp-table">
-                <thead>
-                  <tr>
-                    <th>Document</th>
-                    <th>Status / Error Category</th>
-                    <th>Indexed Progress</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {adminFailures.paused_documents.map((doc) => (
-                    <tr key={doc.id}>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{doc.title}</div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--erp-text-muted)' }}>
-                          {doc.error_message || doc.error_code}
-                        </div>
-                      </td>
-                      <td>
-                        <span className="badge badge-warning">{doc.status}</span>
-                        {doc.last_error_category && (
-                          <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)' }}>
-                            Category: {doc.last_error_category}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        {doc.indexed_chunks} / {doc.total_chunks}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '0.4rem' }}>
-                          <button
-                            type="button"
-                            className="btn-xs btn-primary"
-                            disabled={busyRecoverId === doc.id}
-                            onClick={() => handleRecoverDoc(doc.id, 'retry')}
-                          >
-                            <RotateCcw size={12} /> Resume
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-xs btn-secondary"
-                            disabled={busyRecoverId === doc.id}
-                            onClick={() => handleRecoverDoc(doc.id, 'reindex')}
-                          >
-                            <AlertTriangle size={12} /> Reindex
-                          </button>
-                        </div>
-                      </td>
+              <div className="table-responsive">
+                <table className="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th>Status / Error Category</th>
+                      <th>Indexed Progress</th>
+                      <th>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {adminFailures.paused_documents.map((doc) => (
+                      <tr key={doc.id}>
+                        <td>
+                          <div style={{ fontWeight: 600 }}>{doc.title}</div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--erp-text-muted)' }}>
+                            {doc.error_message || doc.error_code}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="badge badge-warning">{doc.status}</span>
+                          {doc.last_error_category && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--erp-text-muted)' }}>
+                              Category: {doc.last_error_category}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          {doc.indexed_chunks} / {doc.total_chunks}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.4rem' }}>
+                            <button
+                              type="button"
+                              className="btn-xs btn-primary"
+                              disabled={busyRecoverId === doc.id}
+                              onClick={() => handleRecoverDoc(doc.id, 'retry')}
+                            >
+                              <RotateCcw size={12} /> Resume
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-xs btn-secondary"
+                              disabled={busyRecoverId === doc.id}
+                              onClick={() => handleRecoverDoc(doc.id, 'reindex')}
+                            >
+                              <AlertTriangle size={12} /> Reindex
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>

@@ -14,6 +14,8 @@ import {
   Sparkles,
   Camera,
 } from 'lucide-react'
+import { acquireBodyScrollLock } from '../../utils/scrollLock'
+import { downloadCsvFile } from '../../utils/csvExport'
 
 export default function FullScreenChartModal({
   title,
@@ -37,8 +39,7 @@ export default function FullScreenChartModal({
 
   // Close on Escape key press & prevent background scroll
   useEffect(() => {
-    const originalOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const releaseLock = acquireBodyScrollLock()
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
@@ -48,7 +49,7 @@ export default function FullScreenChartModal({
     window.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      document.body.style.overflow = originalOverflow
+      releaseLock()
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [onClose])
@@ -106,27 +107,12 @@ export default function FullScreenChartModal({
   // Export data as CSV
   const handleExportCsv = () => {
     if (!filteredAndSortedData.length || !trackingColumns.length) return
-
-    const headers = trackingColumns.map((c) => `"${c.label}"`).join(',')
-    const rows = filteredAndSortedData.map((row) => {
-      return trackingColumns
-        .map((c) => {
-          let val = row[c.key]
-          if (typeof val === 'number') return val
-          return `"${String(val ?? '').replace(/"/g, '""')}"`
-        })
-        .join(',')
-    })
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n')
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
     const safeTitle = (title || 'chart-data').toLowerCase().replace(/[^a-z0-9]/g, '_')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `${safeTitle}_tracking_${new Date().toISOString().slice(0, 10)}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    downloadCsvFile({
+      data: filteredAndSortedData,
+      columns: trackingColumns,
+      filename: `${safeTitle}_tracking`,
+    })
   }
 
   // Export chart as PNG
@@ -171,7 +157,7 @@ export default function FullScreenChartModal({
               </div>
             )}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <h2 className="fullscreen-title">{title}</h2>
                 {badge && (
                   <span className={`fullscreen-badge fullscreen-badge-${badgeType}`}>
@@ -369,8 +355,8 @@ export default function FullScreenChartModal({
                 activeTab === 'table' ? 'table-full-height' : ''
               }`}
             >
-              <div className="table-section-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="table-section-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <TableIcon size={15} color="var(--erp-brand)" />
                   <span className="table-header-title">Data Tracking & Audit Records</span>
                   <span className="table-count-badge">

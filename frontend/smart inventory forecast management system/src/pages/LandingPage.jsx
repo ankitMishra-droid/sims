@@ -54,32 +54,15 @@ export default function LandingPage() {
   ]
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        backgroundColor: 'var(--erp-bg)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <header
-        style={{
-          height: '64px',
-          backgroundColor: 'var(--erp-surface)',
-          borderBottom: '1px solid var(--erp-border)',
-          padding: '0 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <img src={faviconImg} alt="StockSangati" style={{ width: '32px', height: '32px', borderRadius: '7px' }} />
+    <div className="landing-shell">
+      <header className="landing-topbar">
+        <div className="landing-brand">
+          <img src={faviconImg} alt="StockSangati" style={{ width: '32px', height: '32px', borderRadius: '7px', flexShrink: 0 }} />
           <span style={{ fontFamily: 'var(--font-heading)', fontWeight: 'var(--font-weight-semibold)', fontSize: 'var(--text-lg)', color: 'var(--erp-text-main)', letterSpacing: 'var(--tracking-tight)' }}>
             StockSangati
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+        <div className="landing-nav-actions">
           <Link to="/login" className="btn btn-secondary">
             Sign In
           </Link>
@@ -89,19 +72,8 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main
-        style={{
-          flex: 1,
-          maxWidth: '1020px',
-          width: '100%',
-          margin: '0 auto',
-          padding: '4rem 1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '3rem',
-        }}
-      >
-        <section style={{ maxWidth: '680px', display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
+      <main className="landing-main">
+        <section className="landing-hero">
           <div
             style={{
               display: 'inline-flex',
@@ -120,7 +92,7 @@ export default function LandingPage() {
             <span>Smart Inventory Management System</span>
           </div>
 
-          <h1 style={{ fontSize: '2.25rem', lineHeight: 1.2, color: 'var(--erp-text-main)' }}>
+          <h1 className="landing-title">
             Connected inventory, procurement, and sales operations.
           </h1>
 
@@ -140,13 +112,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '1rem',
-          }}
-        >
+        <section className="landing-pillars">
           {pillars.map((item) => {
             const Icon = item.icon
             return (

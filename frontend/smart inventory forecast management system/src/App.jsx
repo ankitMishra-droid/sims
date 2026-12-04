@@ -67,6 +67,8 @@ function AppContent() {
   const theme = useSelector((state) => state.ui.theme)
   const language = useSelector((state) => state.ui.language)
   const isAuthenticated = useSelector((state) => state.auth.isAuthenticated)
+  const workspacesLoaded = useSelector((state) => state.auth.workspacesLoaded)
+  const userId = useSelector((state) => state.auth.user?.id)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -86,7 +88,7 @@ function AppContent() {
   }, [dispatch])
 
   useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated || (workspacesLoaded && userId)) return
     let active = true
     const hydrate = async (attempt = 0) => {
       try {
@@ -115,7 +117,7 @@ function AppContent() {
     return () => {
       active = false
     }
-  }, [isAuthenticated, dispatch])
+  }, [isAuthenticated, workspacesLoaded, userId, dispatch])
 
   return (
     <BrowserRouter>

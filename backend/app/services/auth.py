@@ -40,7 +40,12 @@ def normalize_language_code(lang: Optional[str]) -> str:
 class AuthService:
     @staticmethod
     def get_user_by_email(db: Session, email: str) -> Optional[User]:
-        return db.query(User).filter(User.email.ilike(email.strip())).first()
+        cleaned = email.strip()
+        lowered = cleaned.lower()
+        user = db.query(User).filter(User.email == lowered).first()
+        if user is not None:
+            return user
+        return db.query(User).filter(User.email.ilike(cleaned)).first()
 
     @staticmethod
     def get_user_by_id(db: Session, user_id: int) -> Optional[User]:
