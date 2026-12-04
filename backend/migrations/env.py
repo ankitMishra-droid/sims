@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, inspect as sa_inspect, pool, text
 
 from alembic import context
 
@@ -21,6 +21,38 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = base.metadata
+
+
+ALEMBIC_VERSION_WIDTH = 128
+
+
+def _ensure_postgresql_alembic_version_width(connection) -> None:
+    """Ensure PostgreSQL alembic_version.version_num accommodates revision IDs > 32 chars."""
+    if connection.dialect.name != "postgresql":
+        return
+
+    insp = sa_inspect(connection)
+    if not insp.has_table("alembic_version"):
+        connection.execute(
+            text(
+                f"CREATE TABLE IF NOT EXISTS alembic_version ("
+                f"version_num VARCHAR({ALEMBIC_VERSION_WIDTH}) NOT NULL, "
+                f"CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)"
+                f")"
+            )
+        )
+        return
+
+    cols = insp.get_columns("alembic_version")
+    ver_col = next((c for c in cols if c.get("name") == "version_num"), None)
+    cur_len = getattr(ver_col.get("type"), "length", None) if ver_col else None
+    if cur_len is not None and cur_len < ALEMBIC_VERSION_WIDTH:
+        connection.execute(
+            text(
+                f"ALTER TABLE alembic_version "
+                f"ALTER COLUMN version_num TYPE VARCHAR({ALEMBIC_VERSION_WIDTH})"
+            )
+        )
 
 
 def run_migrations_offline() -> None:
@@ -50,6 +82,7 @@ def run_migrations_online() -> None:
             compare_type=True,
         )
         with context.begin_transaction():
+            _ensure_postgresql_alembic_version_width(provided_connection)
             context.run_migrations()
         return
 
@@ -69,6 +102,7 @@ def run_migrations_online() -> None:
             compare_type=True,
         )
         with context.begin_transaction():
+            _ensure_postgresql_alembic_version_width(connection)
             context.run_migrations()
 
 

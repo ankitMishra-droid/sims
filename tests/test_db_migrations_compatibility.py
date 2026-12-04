@@ -478,3 +478,63 @@ def test_sqlite_adds_missing_total_tokens_used_on_0007_upgrade(tmp_path):
             assert ver == "0008_ai_documents_total_tokens_used"
     finally:
         drift_engine.dispose()
+
+
+def test_postgresql_alembic_version_widening_logic():
+    from sqlalchemy import String
+
+    env_path = BACKEND_DIR / "migrations" / "env.py"
+    source = env_path.read_text(encoding="utf-8")
+    assert "ALTER COLUMN version_num TYPE VARCHAR({ALEMBIC_VERSION_WIDTH})" in source
+    assert "CREATE TABLE IF NOT EXISTS alembic_version" in source
+
+    # Execute the extracted widening logic against fake PostgreSQL inspector/connection states
+    executed_sql: list[str] = []
+
+    class _FakeDialect:
+        name = "postgresql"
+
+    class _FakeConn:
+        dialect = _FakeDialect()
+
+        def execute(self, stmt):
+            executed_sql.append(str(stmt))
+
+    fake_state = {"has_table": False, "length": 32}
+
+    class _FakeInsp:
+        def has_table(self, tbl: str) -> bool:
+            return tbl == "alembic_version" and fake_state["has_table"]
+
+        def get_columns(self, tbl: str):
+            return [{"name": "version_num", "type": String(fake_state["length"])}]
+
+    ns: dict = {
+        "ALEMBIC_VERSION_WIDTH": 128,
+        "sa_inspect": lambda _conn: _FakeInsp(),
+        "text": text,
+    }
+    fn_start = source.index("def _ensure_postgresql_alembic_version_width")
+    fn_end = source.index("def run_migrations_offline")
+    exec(source[fn_start:fn_end], ns)
+    widen_fn = ns["_ensure_postgresql_alembic_version_width"]
+
+    # Case 1: Fresh PostgreSQL DB -> creates alembic_version directly with VARCHAR(128)
+    widen_fn(_FakeConn())
+    assert len(executed_sql) == 1
+    assert "CREATE TABLE IF NOT EXISTS alembic_version" in executed_sql[0]
+    assert "VARCHAR(128)" in executed_sql[0]
+
+    # Case 2: Existing PostgreSQL DB stuck at VARCHAR(32) -> widens to VARCHAR(128)
+    executed_sql.clear()
+    fake_state["has_table"] = True
+    fake_state["length"] = 32
+    widen_fn(_FakeConn())
+    assert len(executed_sql) == 1
+    assert "ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(128)" in executed_sql[0]
+
+    # Case 3: Already widened PostgreSQL DB (VARCHAR(128)) -> no-op
+    executed_sql.clear()
+    fake_state["length"] = 128
+    widen_fn(_FakeConn())
+    assert executed_sql == []
