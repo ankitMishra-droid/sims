@@ -1136,12 +1136,59 @@ test('Regression: API client never retries server 4xx/5xx HTTP errors via duplic
   const prods = await api.getProducts()
   assert.equal(urls.length, 2)
   assert.equal(prods.length, 1)
+
+  // Relative fallback returning backend JSON 400 preserves server error detail
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith('http')) {
+      throw new TypeError('Failed to fetch')
+    }
+    return new Response(JSON.stringify({ detail: 'Email already registered' }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  await assert.rejects(
+    () => api.register({ email: 'dup@sims.in' }),
+    (err) => err.status === 400 && err.message === 'Email already registered'
+  )
+
+  // Non-JSON 405 HTML response from unproxied static host falls back cleanly to status=0 connection error
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith('http')) {
+      throw new TypeError('Failed to fetch')
+    }
+    return new Response('Method Not Allowed', {
+      status: 405,
+      headers: { 'content-type': 'text/plain' },
+    })
+  }
+  await assert.rejects(
+    () => api.register({ email: 'dup@sims.in' }),
+    (err) => err.status === 0
+  )
 })
 
-test('Regression: API_BASE_URL normalizes localhost to 127.0.0.1 and uses Vite proxy cleanly in dev', async () => {
+test('Regression: API_BASE_URL normalizes localhost to 127.0.0.1 and defaults public hosts to same-origin proxy', async () => {
   installMockWindow()
   globalThis.window.location = { protocol: 'http:', hostname: 'localhost' }
-  const { API_BASE_URL } = await import('../src/api.js?localhost_check=1')
-  assert.equal(API_BASE_URL, 'http://127.0.0.1:8000')
-  assert.equal(API_BASE_URL.includes('localhost:8000'), false)
+  const { API_BASE_URL: localUrl } = await import('../src/api.js?localhost_check=1')
+  assert.equal(localUrl, 'http://127.0.0.1:8000')
+  assert.equal(localUrl.includes('localhost:8000'), false)
+
+  globalThis.window.location = { protocol: 'https:', hostname: 'stocksangati.vercel.app' }
+  const { API_BASE_URL: vercelUrl } = await import('../src/api.js?vercel_check=1')
+  assert.equal(vercelUrl, '')
+
+  const vercelConfig = JSON.parse(
+    fs.readFileSync(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'vercel.json'),
+      'utf8'
+    )
+  )
+  assert.ok(
+    vercelConfig.rewrites.some(
+      (r) => r.source === '/api/:path*' && r.destination === 'https://sims-cok9.onrender.com/api/:path*'
+    ),
+    'vercel.json must proxy /api/:path* to Render backend before SPA fallback'
+  )
 })

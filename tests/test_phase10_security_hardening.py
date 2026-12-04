@@ -54,6 +54,42 @@ def test_cors_allowlist_and_security_headers(monkeypatch):
     monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://sims.example.com,*, https://app.example.com/")
     assert resolve_cors_origins() == ["https://sims.example.com", "https://app.example.com"]
 
+    # Having localhost in CORS_ALLOWED_ORIGINS must not ignore FRONTEND_URL
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    monkeypatch.setenv("FRONTEND_URL", ' "https://stocksangati.vercel.app/" ')
+    assert resolve_cors_origins() == [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://stocksangati.vercel.app",
+    ]
+
+    # Verify Starlette CORSMiddleware allows preflight for merged Vercel origin
+    from fastapi import FastAPI
+    from starlette.middleware.cors import CORSMiddleware
+
+    probe_app = FastAPI()
+    probe_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolve_cors_origins(),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+    with TestClient(probe_app) as probe_client:
+        vercel_preflight = probe_client.options(
+            "/api/auth/register",
+            headers={
+                "Origin": "https://stocksangati.vercel.app",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert vercel_preflight.status_code == 200
+        assert (
+            vercel_preflight.headers.get("access-control-allow-origin")
+            == "https://stocksangati.vercel.app"
+        )
+
     client, _ = _make_client()
     try:
         # Allowed origin in local dev defaults

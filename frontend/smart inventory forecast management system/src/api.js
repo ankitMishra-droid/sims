@@ -4,10 +4,11 @@ export const API_BASE_URL = rawEnvApiUrl
   ? rawEnvApiUrl.replace(/^http:\/\/localhost:/i, 'http://127.0.0.1:').replace(/\/+$/, '')
   : isViteDev
   ? ''
+  : typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? `${window.location.protocol}//127.0.0.1:8000`
   : typeof window !== 'undefined'
-  ? `${window.location.protocol}//${
-      window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname
-    }:8000`
+  ? ''
   : 'http://127.0.0.1:8000'
 
 let _refreshPromise = null
@@ -67,6 +68,64 @@ async function tryRefreshSession() {
   return _refreshPromise
 }
 
+function buildApiError(status, data) {
+  let errorMessage = 'An error occurred while communicating with the server'
+  if (data && typeof data === 'object') {
+    if (typeof data.detail === 'string') {
+      errorMessage = data.detail
+    } else if (Array.isArray(data.detail)) {
+      errorMessage = data.detail
+        .map((err) => {
+          const field = err.loc ? err.loc[err.loc.length - 1] : ''
+          return field ? `${field}: ${err.msg}` : err.msg
+        })
+        .join(', ')
+    } else if (data.detail && typeof data.detail === 'object') {
+      errorMessage = data.detail.message || data.detail.detail || errorMessage
+    } else if (data.message) {
+      errorMessage = data.message
+    }
+  }
+  const error = new Error(errorMessage)
+  error.status = status
+  error.payload = data
+  error.errorCode = data?.detail?.error_code || data?.error_code || null
+  error.retryable =
+    typeof data?.detail?.retryable === 'boolean' ? data.detail.retryable : null
+  error.retryAfterSeconds = data?.detail?.retry_after_seconds ?? null
+  error.conversationId = data?.detail?.conversation_id ?? null
+  return error
+}
+
+async function handleHttpResponse(res, endpoint, options, _retried, token) {
+  const isJson = Boolean(res.headers.get('content-type')?.includes('application/json'))
+  const data = isJson ? await res.json() : await res.text()
+
+  if (!res.ok) {
+    const isAuthEndpoint =
+      endpoint.startsWith('/api/auth/login') || endpoint.startsWith('/api/auth/refresh')
+    if (res.status === 401 && token && !isAuthEndpoint) {
+      if (!_retried) {
+        const freshToken = await tryRefreshSession()
+        if (freshToken) {
+          return request(
+            endpoint,
+            {
+              ...options,
+              headers: { ...options.headers, Authorization: `Bearer ${freshToken}` },
+            },
+            true
+          )
+        }
+      }
+      clearAuthStorage(true)
+    }
+    throw buildApiError(res.status, data)
+  }
+
+  return data
+}
+
 async function request(endpoint, options = {}, _retried = false) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('stocksangati_token') : null
   const activeBizId = getStoredUserBusinessId()
@@ -91,68 +150,22 @@ async function request(endpoint, options = {}, _retried = false) {
 
   try {
     const res = await fetch(targetUrl, config)
-    const isJson = res.headers.get('content-type')?.includes('application/json')
-    const data = isJson ? await res.json() : await res.text()
-
-    if (!res.ok) {
-      const isAuthEndpoint =
-        endpoint.startsWith('/api/auth/login') || endpoint.startsWith('/api/auth/refresh')
-      if (res.status === 401 && token && !isAuthEndpoint) {
-        if (!_retried) {
-          const freshToken = await tryRefreshSession()
-          if (freshToken) {
-            return request(
-              endpoint,
-              {
-                ...options,
-                headers: { ...options.headers, Authorization: `Bearer ${freshToken}` },
-              },
-              true
-            )
-          }
-        }
-        clearAuthStorage(true)
-      }
-      let errorMessage = 'An error occurred while communicating with the server'
-      if (data && typeof data === 'object') {
-        if (typeof data.detail === 'string') {
-          errorMessage = data.detail
-        } else if (Array.isArray(data.detail)) {
-          errorMessage = data.detail
-            .map((err) => {
-              const field = err.loc ? err.loc[err.loc.length - 1] : ''
-              return field ? `${field}: ${err.msg}` : err.msg
-            })
-            .join(', ')
-        } else if (data.detail && typeof data.detail === 'object') {
-          errorMessage = data.detail.message || data.detail.detail || errorMessage
-        } else if (data.message) {
-          errorMessage = data.message
-        }
-      }
-      const error = new Error(errorMessage)
-      error.status = res.status
-      error.payload = data
-      error.errorCode = data?.detail?.error_code || data?.error_code || null
-      error.retryable =
-        typeof data?.detail?.retryable === 'boolean' ? data.detail.retryable : null
-      error.retryAfterSeconds = data?.detail?.retry_after_seconds ?? null
-      error.conversationId = data?.detail?.conversation_id ?? null
-      throw error
-    }
-
-    return data
+    return await handleHttpResponse(res, endpoint, options, _retried, token)
   } catch (err) {
     // Only fall back to relative URL when targeting an external API_BASE_URL that hit a transport error
     if (API_BASE_URL && !err.status && err.name === 'TypeError' && !endpoint.startsWith('http')) {
       try {
         const fallbackRes = await fetch(endpoint, config)
-        if (fallbackRes.ok) {
-          const isJson = fallbackRes.headers.get('content-type')?.includes('application/json')
-          return isJson ? await fallbackRes.json() : await fallbackRes.text()
+        const fallbackIsJson = Boolean(
+          fallbackRes.headers.get('content-type')?.includes('application/json')
+        )
+        if (fallbackRes.ok || fallbackIsJson) {
+          return await handleHttpResponse(fallbackRes, endpoint, options, _retried, token)
         }
-      } catch {
-        // Fallback also failed
+      } catch (fallbackErr) {
+        if (fallbackErr?.status) {
+          throw fallbackErr
+        }
       }
     }
 

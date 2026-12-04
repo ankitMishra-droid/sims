@@ -40,23 +40,38 @@ from .services.ai.container import AIRuntimeContainer
 _logger = logging.getLogger("sims.http")
 
 
+def _parse_origin_list(raw: str) -> list[str]:
+    origins: list[str] = []
+    for item in raw.split(","):
+        cleaned = item.strip().strip('"').strip("'").rstrip("/")
+        if cleaned and cleaned != "*":
+            origins.append(cleaned)
+    return origins
+
+
 def resolve_cors_origins() -> list[str]:
     """Parse explicit allowed CORS origins, refusing open wildcards in production."""
     app_env = (os.getenv("APP_ENV") or os.getenv("ENV") or "development").strip().lower()
-    raw = os.getenv("CORS_ALLOWED_ORIGINS", "").strip()
-    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
-    origins = [item for item in origins if item != "*"]
+    merged = _parse_origin_list(os.getenv("CORS_ALLOWED_ORIGINS", "")) + _parse_origin_list(
+        os.getenv("FRONTEND_URL", "")
+    )
+    origins = list(dict.fromkeys(merged))
     if origins:
         return origins
     if app_env == "production":
-        frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
-        return [frontend_url] if frontend_url and frontend_url != "*" else []
+        return []
     return [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:4173",
         "http://127.0.0.1:4173",
     ]
+
+
+def resolve_cors_origin_regex() -> str | None:
+    """Return optional CORS origin regex if configured (e.g. for preview subdomains)."""
+    raw = os.getenv("CORS_ALLOWED_ORIGIN_REGEX", "").strip()
+    return raw or None
 
 
 @asynccontextmanager
@@ -83,6 +98,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=resolve_cors_origins(),
+    allow_origin_regex=resolve_cors_origin_regex(),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Business-Id", "Idempotency-Key", "X-Request-ID"],

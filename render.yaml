@@ -15,3 +15,5 @@ services:
         value: production
       - key: SKIP_DB_MIGRATIONS
         value: "1"
+      - key: FRONTEND_URL
+        value: https://stocksangati.vercel.app
