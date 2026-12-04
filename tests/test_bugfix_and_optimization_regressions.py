@@ -301,3 +301,52 @@ def test_intelligence_overview_single_decision_pass_and_constant_rec_queries(mon
             assert len(rec_selects) == 2, f"Expected constant 2 SELECT queries on recommendations, got {len(rec_selects)}"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_list_products_skips_redundant_count_and_preserves_exact_totals():
+    from app.services.product_service import ProductService
+
+    client, SessionLocal, engine = _make_test_env()
+    try:
+        hdrs, biz_id = _register_and_login(client, "prod_fast@sims.in", "Prod Fast Store")
+
+        # Empty catalog: single products SELECT, zero count subquery, zero PO lookup
+        sqls = []
+
+        def _track(conn, cursor, statement, parameters, context, executemany):
+            sqls.append(statement)
+
+        with SessionLocal() as db:
+            event.listen(engine, "before_cursor_execute", _track)
+            try:
+                items, total = ProductService.list_products(db, biz_id, limit=50)
+            finally:
+                event.remove(engine, "before_cursor_execute", _track)
+            assert items == []
+            assert total == 0
+            assert len(sqls) == 1, f"Expected 1 query on empty catalog, got {len(sqls)}"
+
+        for i in range(5):
+            client.post(
+                "/api/products/",
+                headers=hdrs,
+                json={"sku": f"FAST-{i}", "name": f"Fast Item {i}", "current_stock": 10},
+            )
+
+        with SessionLocal() as db:
+            sqls.clear()
+            event.listen(engine, "before_cursor_execute", _track)
+            try:
+                items, total = ProductService.list_products(db, biz_id, skip=0, limit=50)
+            finally:
+                event.remove(engine, "before_cursor_execute", _track)
+            assert len(items) == 5
+            assert total == 5
+            assert not any("COUNT(" in s.upper() for s in sqls), "Redundant COUNT(*) ran when all items fit within limit"
+
+            # Paginated boundary still computes exact total across all pages
+            page_items, page_total = ProductService.list_products(db, biz_id, skip=2, limit=2)
+            assert len(page_items) == 2
+            assert page_total == 5
+    finally:
+        app.dependency_overrides.clear()

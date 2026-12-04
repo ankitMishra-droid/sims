@@ -3,7 +3,7 @@ from io import StringIO
 import logging
 from typing import Dict, List, Optional, Tuple
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -86,8 +86,13 @@ class ProductService:
             elif norm == "HEALTHY":
                 query = query.filter(models.Product.current_stock > models.Product.reorder_level)
 
-        total = query.count()
         items = query.order_by(models.Product.id.asc()).offset(skip).limit(limit).all()
+        if skip == 0 and len(items) < limit:
+            total = len(items)
+        else:
+            total = int(query.with_entities(func.count(models.Product.id)).scalar() or 0)
+        if not items:
+            return [], total
         incoming_map = InventoryService.get_incoming_stock_map(
             db, business_id, [p.id for p in items]
         )

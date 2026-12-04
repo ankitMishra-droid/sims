@@ -1,7 +1,7 @@
 import logging
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -35,8 +35,11 @@ class SupplierService:
                 )
             )
 
-        total = query.count()
         items = query.order_by(models.Supplier.name.asc()).offset(skip).limit(limit).all()
+        if skip == 0 and len(items) < limit:
+            total = len(items)
+        else:
+            total = int(query.with_entities(func.count(models.Supplier.id)).scalar() or 0)
         return items, total
 
     @staticmethod

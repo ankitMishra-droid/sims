@@ -1,0 +1,16 @@
+{
+  "business_id": 4,
+  "product_id": 67,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "ba489c51b9292eca",
+  "champion_model": "SimpleExponentialSmoothing",
+  "champion_display_name": "Exponential Smoothing Baseline",
+  "previous_champion_model": "WeightedMovingAverage(14d)",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2026-11-08",
+  "training_end_date": "2026-11-29",
+  "backtest_start_date": "2026-11-20",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 5.7
+}

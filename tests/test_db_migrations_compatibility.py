@@ -451,3 +451,30 @@ def test_postgresql_legacy_schema_upgrade_and_backfill():
             assert log_row is not None and log_row[0] == "OPENING_STOCK" and log_row[1] == 0
     finally:
         pg_engine.dispose()
+
+
+def test_sqlite_adds_missing_total_tokens_used_on_0007_upgrade(tmp_path):
+    db_file = tmp_path / "drift_0007.db"
+    url = f"sqlite:///{db_file.as_posix()}"
+    drift_engine = create_engine(url, connect_args={"check_same_thread": False})
+    try:
+        cfg = _alembic_cfg_for(url)
+        with drift_engine.connect() as conn:
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "0007_ml_forecasting_restructure")
+            conn.execute(text("ALTER TABLE ai_documents DROP COLUMN total_tokens_used"))
+            conn.commit()
+
+        assert "total_tokens_used" not in {
+            c["name"] for c in inspect(drift_engine).get_columns("ai_documents")
+        }
+
+        ensure_schema_and_backfill(drift_engine)
+
+        cols = {c["name"] for c in inspect(drift_engine).get_columns("ai_documents")}
+        assert "total_tokens_used" in cols
+        with drift_engine.connect() as conn:
+            ver = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            assert ver == "0008_ai_documents_total_tokens_used"
+    finally:
+        drift_engine.dispose()

@@ -1,0 +1,16 @@
+{
+  "business_id": 1,
+  "product_id": 76,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "01d9124cd54144a3",
+  "champion_model": "SeasonalNaive7D",
+  "champion_display_name": "Seasonal Naive Baseline",
+  "previous_champion_model": null,
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2026-11-08",
+  "training_end_date": "2026-11-29",
+  "backtest_start_date": "2026-11-25",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 51.65
+}

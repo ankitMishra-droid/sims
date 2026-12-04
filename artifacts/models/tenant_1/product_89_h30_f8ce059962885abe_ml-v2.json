@@ -1,0 +1,16 @@
+{
+  "business_id": 1,
+  "product_id": 89,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "f8ce059962885abe",
+  "champion_model": "XGBoost",
+  "champion_display_name": "XGBoost",
+  "previous_champion_model": "LSTMSequenceNetwork",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2016-12-04",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 137.92
+}

@@ -1,0 +1,16 @@
+{
+  "business_id": 1,
+  "product_id": 73,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "e2143b11b986237d",
+  "champion_model": "ARIMA(1, 1, 1)",
+  "champion_display_name": "ARIMA",
+  "previous_champion_model": "CrostonSBA",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2023-11-29",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 33.6
+}

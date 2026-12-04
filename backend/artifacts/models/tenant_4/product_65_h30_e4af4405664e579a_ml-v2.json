@@ -1,0 +1,16 @@
+{
+  "business_id": 4,
+  "product_id": 65,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "e4af4405664e579a",
+  "champion_model": "CrostonSBA",
+  "champion_display_name": "Croston SBA Baseline",
+  "previous_champion_model": "XGBoost",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2023-11-29",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 16.5
+}

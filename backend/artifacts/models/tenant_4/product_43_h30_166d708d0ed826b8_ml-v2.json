@@ -1,0 +1,16 @@
+{
+  "business_id": 4,
+  "product_id": 43,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "166d708d0ed826b8",
+  "champion_model": "SeasonalNaive7D",
+  "champion_display_name": "Seasonal Naive Baseline",
+  "previous_champion_model": "CrostonSBA",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2025-11-28",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 91.5
+}

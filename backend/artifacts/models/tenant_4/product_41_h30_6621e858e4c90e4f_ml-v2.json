@@ -1,0 +1,16 @@
+{
+  "business_id": 4,
+  "product_id": 41,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "6621e858e4c90e4f",
+  "champion_model": "RandomForest",
+  "champion_display_name": "Random Forest",
+  "previous_champion_model": "XGBoost",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2023-11-29",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 452.9
+}

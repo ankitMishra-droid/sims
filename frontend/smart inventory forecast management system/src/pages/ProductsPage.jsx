@@ -280,7 +280,7 @@ export default function ProductsPage() {
         data={filteredProducts}
         keyField="id"
         defaultPageSize={10}
-        loading={loading}
+        loading={loading && products.length === 0}
         emptyTitle="No products found"
         emptyMessage="Add your first product or adjust your search filters."
       />

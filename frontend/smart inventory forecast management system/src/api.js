@@ -1,8 +1,14 @@
-export const API_BASE_URL =
-  import.meta?.env?.VITE_API_URL ||
-  (typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:8000`
-    : 'http://127.0.0.1:8000')
+const rawEnvApiUrl = import.meta?.env?.VITE_API_URL?.trim() || ''
+const isViteDev = Boolean(import.meta?.env?.DEV)
+export const API_BASE_URL = rawEnvApiUrl
+  ? rawEnvApiUrl.replace(/^http:\/\/localhost:/i, 'http://127.0.0.1:').replace(/\/+$/, '')
+  : isViteDev
+  ? ''
+  : typeof window !== 'undefined'
+  ? `${window.location.protocol}//${
+      window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname
+    }:8000`
+  : 'http://127.0.0.1:8000'
 
 let _refreshPromise = null
 
@@ -137,8 +143,8 @@ async function request(endpoint, options = {}, _retried = false) {
 
     return data
   } catch (err) {
-    // Only fall back to relative URL on actual transport/network failure, never on server HTTP error responses
-    if (!err.status && err.name === 'TypeError' && !endpoint.startsWith('http')) {
+    // Only fall back to relative URL when targeting an external API_BASE_URL that hit a transport error
+    if (API_BASE_URL && !err.status && err.name === 'TypeError' && !endpoint.startsWith('http')) {
       try {
         const fallbackRes = await fetch(endpoint, config)
         if (fallbackRes.ok) {

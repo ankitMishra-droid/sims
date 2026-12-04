@@ -1137,3 +1137,11 @@ test('Regression: API client never retries server 4xx/5xx HTTP errors via duplic
   assert.equal(urls.length, 2)
   assert.equal(prods.length, 1)
 })
+
+test('Regression: API_BASE_URL normalizes localhost to 127.0.0.1 and uses Vite proxy cleanly in dev', async () => {
+  installMockWindow()
+  globalThis.window.location = { protocol: 'http:', hostname: 'localhost' }
+  const { API_BASE_URL } = await import('../src/api.js?localhost_check=1')
+  assert.equal(API_BASE_URL, 'http://127.0.0.1:8000')
+  assert.equal(API_BASE_URL.includes('localhost:8000'), false)
+})

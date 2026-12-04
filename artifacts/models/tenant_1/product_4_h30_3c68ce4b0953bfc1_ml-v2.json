@@ -1,0 +1,16 @@
+{
+  "business_id": 1,
+  "product_id": 4,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "3c68ce4b0953bfc1",
+  "champion_model": "MovingAverage(14d)",
+  "champion_display_name": "Moving Average Baseline",
+  "previous_champion_model": "RandomForest",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2024-12-26",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 51.3
+}

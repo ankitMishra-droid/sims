@@ -1,0 +1,16 @@
+{
+  "business_id": 4,
+  "product_id": 42,
+  "horizon_days": 30,
+  "model_version": "ml-v2",
+  "dataset_version": "7fe53da47ef8c3f6",
+  "champion_model": "XGBoost",
+  "champion_display_name": "XGBoost",
+  "previous_champion_model": "ColdStartEstimator",
+  "hierarchical_level": "LEVEL_1_TENANT_PRODUCT",
+  "training_start_date": "2024-11-28",
+  "training_end_date": "2026-11-20",
+  "backtest_start_date": "2026-10-24",
+  "backtest_end_date": "2026-12-04",
+  "expected_total_demand": 402.8
+}
